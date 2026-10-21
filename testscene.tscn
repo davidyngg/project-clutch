@@ -1,0 +1,56 @@
+[gd_scene format=3 uid="uid://buayb7rxc3nxi"]
+
+[ext_resource type="PackedScene" uid="uid://p2fxr8uajo8b" path="res://hand_right.glb" id="1_jotil"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_qkb5o"]
+
+[sub_resource type="Sky" id="Sky_3jmfn"]
+sky_material = SubResource("ProceduralSkyMaterial_qkb5o")
+
+[sub_resource type="Environment" id="Environment_u3755"]
+background_mode = 2
+sky = SubResource("Sky_3jmfn")
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8mdrg"]
+size = Vector3(0.3133729, 0.23766023, 0.32308698)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jotil"]
+
+[node name="Node3D" type="Node3D" unique_id=698555636]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=54515174]
+environment = SubResource("Environment_u3755")
+
+[node name="CSGCombiner3D" type="CSGCombiner3D" parent="WorldEnvironment" unique_id=947264186]
+transform = Transform3D(3.7824852, 0, 0, 0, 1, 0, 0, 0, 7.771307, 0, 7.256422, 0)
+use_collision = true
+
+[node name="CSGBox3D" type="CSGBox3D" parent="WorldEnvironment/CSGCombiner3D" unique_id=876783650]
+transform = Transform3D(1.4731231, 0, 0, 0, 1, 0, 0, 0, 1.7148893, 0, 0, 0)
+size = Vector3(10, 5, 10)
+
+[node name="CSGBox3D" type="CSGBox3D" parent="WorldEnvironment/CSGCombiner3D/CSGBox3D" unique_id=929902030]
+transform = Transform3D(1, 0, 0, 0, 1.2429266, 0, 0, 0, 1.0881201, 0, 0.7464838, 0.02885992)
+operation = 2
+size = Vector3(9, 5.201172, 8.389648)
+
+[node name="RigidBody3D2" type="RigidBody3D" parent="WorldEnvironment" unique_id=553568414]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.140226, 4.238137, 2.8665695)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WorldEnvironment/RigidBody3D2" unique_id=1161636795]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2644367, 1.4854903, 0.94682646)
+shape = SubResource("BoxShape3D_8mdrg")
+
+[node name="CSGBox3D" type="CSGBox3D" parent="WorldEnvironment/RigidBody3D2/CollisionShape3D" unique_id=582045754]
+process_mode = 1
+transform = Transform3D(0.8194717, 0, 0, 0, 1, 0, 0, 0, 1, 0.0029027462, -0.010298252, -0.025871754)
+use_collision = true
+size = Vector3(0.25303555, 0.20129776, 0.2078247)
+material = SubResource("StandardMaterial3D_jotil")
+
+[node name="Camera3D" type="Camera3D" parent="WorldEnvironment" unique_id=1294665455]
+transform = Transform3D(0.99691737, -0.010585386, -0.077741735, 0, 0.99085706, -0.13491602, 0.078459084, 0.13450012, 0.98780257, 0.015378952, 5.159347, 5.486102)
+fov = 73.125
+
+[node name="MANO_RIGHT" parent="." unique_id=1826517251 instance=ExtResource("1_jotil")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.060923576, 5.218547, 4.8006434)
