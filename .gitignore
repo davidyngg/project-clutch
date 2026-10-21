@@ -1,0 +1,9 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# General ignores
+./venv
+
+# macOS specific ignores
+.DS_Store
