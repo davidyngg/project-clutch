@@ -1,0 +1,68 @@
+[gd_scene format=3 uid="uid://buayb7rxc3nxi"]
+
+[ext_resource type="Script" uid="uid://g4op1okfm7hh" path="res://scripts/udp_receiver.gd" id="1_jotil"]
+[ext_resource type="PackedScene" uid="uid://vigpx8kpio6v" path="res://models/hands/hand_right.glb" id="2_44gc5"]
+[ext_resource type="Script" uid="uid://b2yia1tk4q68g" path="res://models/hands/ManoHand.gd" id="3_612pj"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_qkb5o"]
+
+[sub_resource type="Sky" id="Sky_3jmfn"]
+sky_material = SubResource("ProceduralSkyMaterial_qkb5o")
+
+[sub_resource type="Environment" id="Environment_u3755"]
+background_mode = 2
+sky = SubResource("Sky_3jmfn")
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8mdrg"]
+size = Vector3(0.3133729, 0.23766023, 0.32308698)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jotil"]
+
+[node name="Node3D" type="Node3D" unique_id=698555636]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=54515174]
+environment = SubResource("Environment_u3755")
+
+[node name="CSGCombiner3D" type="CSGCombiner3D" parent="WorldEnvironment" unique_id=947264186]
+transform = Transform3D(3.7824852, 0, 0, 0, 1, 0, 0, 0, 7.771307, 0, 7.256422, 0)
+use_collision = true
+
+[node name="CSGBox3D" type="CSGBox3D" parent="WorldEnvironment/CSGCombiner3D" unique_id=876783650]
+transform = Transform3D(1.4731231, 0, 0, 0, 1, 0, 0, 0, 1.7148893, 0, 0, 0)
+size = Vector3(10, 5, 10)
+
+[node name="CSGBox3D" type="CSGBox3D" parent="WorldEnvironment/CSGCombiner3D/CSGBox3D" unique_id=929902030]
+transform = Transform3D(1, 0, 0, 0, 1.2429266, 0, 0, 0, 1.0881201, -0.0008043536, 0.7464838, 0.02818195)
+operation = 2
+size = Vector3(9, 5.201172, 8.389648)
+
+[node name="RigidBody3D2" type="RigidBody3D" parent="WorldEnvironment" unique_id=553568414]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.140226, 4.238137, 2.8665695)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WorldEnvironment/RigidBody3D2" unique_id=1161636795]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2644367, 1.4854903, 0.94682646)
+shape = SubResource("BoxShape3D_8mdrg")
+
+[node name="CSGBox3D" type="CSGBox3D" parent="WorldEnvironment/RigidBody3D2/CollisionShape3D" unique_id=582045754]
+process_mode = 1
+transform = Transform3D(0.8194717, 0, 0, 0, 1, 0, 0, 0, 1, 0.0029027462, -0.010298252, -0.025871754)
+use_collision = true
+size = Vector3(0.25303555, 0.20129776, 0.2078247)
+material = SubResource("StandardMaterial3D_jotil")
+
+[node name="Camera3D" type="Camera3D" parent="WorldEnvironment" unique_id=1294665455]
+transform = Transform3D(0.06329184, -0.116688855, -0.9911498, 0.029932946, -0.99247223, 0.11875597, -0.9975461, -0.037184317, -0.059322547, -2.871903, 8.037943, 8.075935)
+fov = 73.125
+
+[node name="UDPReceiver" type="Node" parent="." unique_id=325455521]
+script = ExtResource("1_jotil")
+
+[node name="MANO_RIGHT" parent="." unique_id=226908360 node_paths=PackedStringArray("skeleton") instance=ExtResource("2_44gc5")]
+transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 0.81898713, 6.2961483, 8.376568)
+script = ExtResource("3_612pj")
+skeleton = NodePath("MANO_RIGHT_Rig/Skeleton3D")
+
+[node name="HandMesh" parent="MANO_RIGHT/MANO_RIGHT_Rig/Skeleton3D" parent_id_path=PackedInt32Array(226908360, 1790796648) index="0" unique_id=115200509]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14303684, 0)
+
+[editable path="MANO_RIGHT"]
