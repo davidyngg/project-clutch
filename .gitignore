@@ -3,7 +3,11 @@
 /android/
 
 # General ignores
-./venv
+.venv/
+__pycache__/
+models/*.task
+models/*.download
+*.jsonl
 
 # macOS specific ignores
 .DS_Store
