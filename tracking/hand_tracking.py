@@ -12,8 +12,16 @@ import time
 
 import cv2
 import mediapipe as mp
+import numpy as np
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
+
+if __package__:
+    from .camera_selection import list_cameras, resolve_camera
+    from .depth_calibration import RelativeDepthCalibration
+else:
+    from camera_selection import list_cameras, resolve_camera
+    from depth_calibration import RelativeDepthCalibration
 
 DEFAULT_MODEL = Path(__file__).resolve().parent / "models" / "hand_landmarker.task"
 LANDMARK_NAMES = (
@@ -28,8 +36,24 @@ CONNECTIONS = (
     (5, 9), (9, 10), (10, 11), (11, 12), (9, 13), (13, 14), (14, 15),
     (15, 16), (13, 17), (0, 17), (17, 18), (18, 19), (19, 20),
 )
-WINDOW_TITLE = "Hand tracking - Q: quit | C: coordinate units"
+WINDOW_TITLE = "Hand tracking - K: calibrate | R: reset | Q: quit"
 COORDINATE_SPACES = ("normalized", "pixel", "world_meters")
+PREVIEW_WIDTH, PREVIEW_HEIGHT = 1280, 800
+CAMERA_VIEW_WIDTH, CAMERA_VIEW_HEIGHT = 860, 590
+HEADER_HEIGHT = 190
+CALIBRATE_BUTTON = (15, 87, 205, 122)
+RESET_BUTTON = (215, 87, 335, 122)
+NEXT_HAND_BUTTON = (875, 198, 1265, 230)
+
+
+def preview_action_at(x: int, y: int) -> str | None:
+    for action, (left, top, right, bottom) in (
+        ("calibrate", CALIBRATE_BUTTON), ("reset", RESET_BUTTON),
+        ("next_hand", NEXT_HAND_BUTTON),
+    ):
+        if left <= x <= right and top <= y <= bottom:
+            return action
+    return None
 
 
 def extract_coordinates(result, width: int, height: int, timestamp_ms: int,
@@ -83,28 +107,37 @@ def draw_landmarks(frame, record: dict) -> None:
             cv2.putText(frame, str(index), point, cv2.FONT_HERSHEY_SIMPLEX,
                         0.35, (255, 255, 255), 1)
         x, y = points[0]
-        cv2.putText(frame, hand["handedness"], (x, max(20, y - 15)),
+        delta = hand.get("calibrated_depth", {}).get("depth_change_ratio")
+        label = hand["handedness"]
+        if delta is not None:
+            label += f" | Z {delta:+.1%} (est)"
+        cv2.putText(frame, label, (x, max(20, y - 15)),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
 
 
 def create_preview(frame, record: dict, coordinate_space: str,
-                   previous_frame_ms: float | None, frame_times) -> object:
-    """Keep coordinate tables beside the image so they do not obscure hands."""
+                   previous_frame_ms: float | None, frame_times,
+                   calibration_enabled: bool = True,
+                   selected_hand: int = 0) -> object:
+    """Use a fixed canvas and camera area regardless of the number of hands."""
     draw_landmarks(frame, record)
-    scale = min(1.0, 960 / frame.shape[1], 720 / frame.shape[0])
-    if scale < 1:
-        frame = cv2.resize(frame, None, fx=scale, fy=scale)
-    header_height, panel_width, panel_height = 110, 410, 590
+    scale = min(CAMERA_VIEW_WIDTH / frame.shape[1], CAMERA_VIEW_HEIGHT / frame.shape[0])
+    image_width = max(1, round(frame.shape[1] * scale))
+    image_height = max(1, round(frame.shape[0] * scale))
+    frame = cv2.resize(frame, (image_width, image_height),
+                       interpolation=cv2.INTER_AREA if scale < 1 else cv2.INTER_LINEAR)
+    preview = np.full((PREVIEW_HEIGHT, PREVIEW_WIDTH, 3), 25, dtype=np.uint8)
+    image_x = (CAMERA_VIEW_WIDTH - image_width) // 2
+    image_y = HEADER_HEIGHT + (CAMERA_VIEW_HEIGHT - image_height) // 2
+    preview[image_y:image_y + image_height, image_x:image_x + image_width] = frame
     hand_count = len(record["hands"])
-    columns = min(2, max(1, hand_count))
-    panel_rows = max(1, (hand_count + columns - 1) // columns)
-    body_height = max(frame.shape[0], panel_rows * panel_height)
-    preview = cv2.copyMakeBorder(
-        frame, header_height, body_height - frame.shape[0] + 45,
-        0, columns * panel_width, cv2.BORDER_CONSTANT, value=(25, 25, 25),
-    )
 
     def text(line, x, y, color=(225, 225, 225), size=0.48):
+        # Header/footer messages also fit smaller camera and still-image sizes.
+        text_width = cv2.getTextSize(line, cv2.FONT_HERSHEY_SIMPLEX, size, 1)[0][0]
+        available_width = preview.shape[1] - x - 12
+        if text_width > available_width:
+            size *= available_width / text_width
         cv2.putText(preview, line, (x, y), cv2.FONT_HERSHEY_SIMPLEX,
                     size, color, 1, cv2.LINE_AA)
 
@@ -115,36 +148,66 @@ def create_preview(frame, record: dict, coordinate_space: str,
     fps_label = f"{1000 * len(frame_times) / sum(frame_times):.1f}" if frame_times else "--"
     text(f"Previous full frame: {loop_label}  |  FPS (last 30): {fps_label}  |  "
          f"Hands: {hand_count}", 15, 53)
-    text("Full frame includes capture, model, JSON output, drawing and display wait.", 15, 77)
-    text("C: cycle normalized / pixels / meters    Q or Escape: quit", 15, 99)
+    text("Full frame includes capture, model, JSON output, drawing and display wait.", 15, 73)
+    for label, (left, top, right, bottom) in (
+        ("Calibrate (K)", CALIBRATE_BUTTON), ("Reset (R)", RESET_BUTTON),
+    ):
+        color = (90, 95, 55) if calibration_enabled else (55, 55, 55)
+        cv2.rectangle(preview, (left, top), (right, bottom), color, -1)
+        text(label, left + 12, top + 24, size=0.55)
+    text("Tab: next hand | C: coordinate units | Q / Escape: quit", 350, 110)
+    calibration = record.get("depth_calibration", {})
+    message = (calibration.get("message", "Click Calibrate to set a baseline.")
+               if calibration_enabled else "Depth calibration requires a live camera.")
+    text(message, 15, 148, (80, 220, 255), size=0.55)
+    text("Depth is estimated from palm size. Keep the camera, zoom and palm angle steady.",
+         15, 172, size=0.48)
 
     units = {
-        "normalized": "Normalized XYZ (z relative to wrist)",
+        "normalized": "Normalized XYZ (wrist Z stays near 0)",
         "pixel": "Image pixels XY (origin: top left)",
         "world_meters": "World XYZ meters (hand-centered)",
     }
-    if not record["hands"]:
-        text("No hands detected", frame.shape[1] + 15, header_height + 35)
-    for hand_index, hand in enumerate(record["hands"]):
-        x = frame.shape[1] + (hand_index % columns) * panel_width + 15
-        y = header_height + (hand_index // columns) * panel_height + 28
+    left, top, right, bottom = NEXT_HAND_BUTTON
+    cv2.rectangle(preview, (left, top), (right, bottom), (70, 65, 55), -1)
+    text("Next hand (Tab)", left + 12, top + 22, size=0.52)
+    if not hand_count:
+        text("No hands detected", CAMERA_VIEW_WIDTH + 15, HEADER_HEIGHT + 75)
+    else:
+        # Stable left/right order keeps the panel from swapping when the model
+        # changes detection order. All hands remain drawn and exported.
+        ordered_hands = sorted(record["hands"], key=lambda hand: hand["handedness"])
+        hand_index = selected_hand % hand_count
+        hand = ordered_hands[hand_index]
+        x, y = CAMERA_VIEW_WIDTH + 15, HEADER_HEIGHT + 66
+        text(f"{hand_index + 1}/{hand_count}", right - 55, top + 22)
         text(f"{hand['handedness']} hand  |  label confidence "
              f"{hand['handedness_score']:.1%}", x, y, (80, 220, 80))
-        text(units[coordinate_space], x, y + 25, size=0.43)
-        text("ID  Joint", x, y + 54)
+        depth = hand.get("calibrated_depth", {})
+        delta = depth.get("depth_change_ratio")
+        if delta is None:
+            text("Wrist Z (estimated): --", x, y + 30, (80, 220, 255), size=0.52)
+            text(depth.get("reason") or "Calibrate this hand first", x, y + 53, size=0.4)
+        else:
+            text(f"Wrist Z (estimated): {delta:+.1%}", x, y + 30, (80, 220, 255), size=0.52)
+            direction = ("Toward camera" if delta < -0.005 else
+                         "Away from camera" if delta > 0.005 else "At baseline")
+            text(f"{direction} | % of baseline camera distance", x, y + 53, size=0.4)
+        text(units[coordinate_space], x, y + 80, size=0.43)
+        text("ID  Joint", x, y + 109)
         for column, axis in enumerate(("x", "y", "z")):
             if axis == "z" and coordinate_space == "pixel":
                 continue
-            text(axis.upper(), x + 215 + column * 62, y + 54)
+            text(axis.upper(), x + 215 + column * 62, y + 109)
         for point in hand["landmarks"]:
-            row_y = y + 80 + point["index"] * 23
+            row_y = y + 135 + point["index"] * 18
             name = point["name"].replace("_finger", "")
             text(f"{point['index']:02d}  {name}", x, row_y, size=0.43)
             for column, (axis, value) in enumerate(point[coordinate_space].items()):
                 label = f"{value:.1f}" if coordinate_space == "pixel" else f"{value:.3f}"
                 text(label, x + 200 + column * 62, row_y, size=0.4)
-    text("Label confidence measures left/right classification. Assess landmark alignment visually.",
-         15, preview.shape[0] - 16, size=0.43)
+    text("All hands are tracked and exported. Tab switches the coordinate table. Drag the window edge to resize.",
+         15, preview.shape[0] - 6, size=0.43)
     return preview
 
 
@@ -158,8 +221,11 @@ def positive_int(value: str) -> int:
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group()
-    source.add_argument("--camera", type=int, default=0, help="camera index (default: 0)")
+    source.add_argument("--camera", default="auto",
+                        help="auto (prefers an iPhone on macOS), iphone, camera name, or numeric index")
     source.add_argument("--image", type=Path, help="process one image instead of the webcam")
+    parser.add_argument("--list-cameras", action="store_true",
+                        help="list macOS camera names and indices, then exit")
     parser.add_argument("--model", type=Path, default=DEFAULT_MODEL)
     parser.add_argument("--num-hands", type=positive_int, default=2)
     parser.add_argument("--mirror", action="store_true", help="flip input before inference")
@@ -168,7 +234,12 @@ def parse_args(argv=None):
                         help="coordinate units shown in the preview (press C to cycle)")
     parser.add_argument("--output", type=Path, help="write JSONL to a NEW file instead of stdout")
     parser.add_argument("--max-frames", type=positive_int, help="stop after this many webcam frames")
-    return parser.parse_args(argv)
+    parser.add_argument("--calibrate", action="store_true",
+                        help="start baseline calibration after a 3-second countdown (also works with --no-preview)")
+    args = parser.parse_args(argv)
+    if args.calibrate and args.image:
+        parser.error("--calibrate requires a live camera; omit --image")
+    return args
 
 
 def run(args) -> None:
@@ -193,21 +264,42 @@ def run(args) -> None:
             if still is None:
                 raise ValueError(f"Cannot read image: {args.image}")
         else:
-            camera = cv2.VideoCapture(args.camera)
+            choice = resolve_camera(args.camera)
+            print(f"Using camera {choice.index}: {choice.name}", file=sys.stderr)
+            camera = cv2.VideoCapture(choice.index, choice.backend)
             stack.callback(camera.release)
             if not camera.isOpened():
                 raise RuntimeError(
-                    f"Cannot open camera {args.camera}. Check camera permissions or use --camera 1."
+                    f"Cannot open {choice.name}. Check camera permissions or run --list-cameras."
                 )
+            if choice.is_iphone:
+                print("For the widest iPhone view: macOS Video menu > turn Center Stage off > "
+                      "hover the preview > choose 0.5x. OpenCV cannot switch lenses directly. "
+                      "Calibrate after choosing the lens.", file=sys.stderr)
         output = stack.enter_context(args.output.open("x", encoding="utf-8")) if args.output else sys.stdout
+        actions = deque()
         if not args.no_preview:
             stack.callback(cv2.destroyAllWindows)
+            cv2.namedWindow(WINDOW_TITLE, cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO)
+            cv2.resizeWindow(WINDOW_TITLE, PREVIEW_WIDTH, PREVIEW_HEIGHT)
+
+            def on_mouse(event, x, y, flags, userdata):
+                if event == cv2.EVENT_LBUTTONUP:
+                    action = preview_action_at(x, y)
+                    if action and (action == "next_hand" or not args.image):
+                        actions.append(action)
+
+            cv2.setMouseCallback(WINDOW_TITLE, on_mouse)
         start_ns = time.monotonic_ns()
         previous_timestamp = -1
         frame_count = 0
         previous_frame_ms = None
         frame_times = deque(maxlen=30)
         coordinate_space = args.coordinates
+        selected_hand = 0
+        calibration = RelativeDepthCalibration()
+        if args.calibrate:
+            actions.append("calibrate")
         while True:
             frame_start_ns = time.perf_counter_ns()
             if args.image:
@@ -229,6 +321,15 @@ def run(args) -> None:
             inference_ms = (time.perf_counter_ns() - inference_start_ns) / 1_000_000
             height, width = frame.shape[:2]
             record = extract_coordinates(result, width, height, timestamp_ms, args.mirror)
+            while actions:
+                action = actions.popleft()
+                if action == "calibrate":
+                    calibration.request(timestamp_ms)
+                elif action == "reset":
+                    calibration.reset()
+                elif action == "next_hand":
+                    selected_hand += 1
+            calibration.update(record)
             record["timing"] = {
                 "inference_ms": inference_ms,
                 "processing_ms": (time.perf_counter_ns() - frame_start_ns) / 1_000_000,
@@ -239,16 +340,33 @@ def run(args) -> None:
             if not args.no_preview:
                 # Redraw a still image from a copy when switching coordinate units.
                 while True:
+                    if args.image:
+                        while actions:
+                            if actions.popleft() == "next_hand":
+                                selected_hand += 1
                     preview = create_preview(frame.copy(), record, coordinate_space,
-                                             previous_frame_ms, frame_times)
+                                             previous_frame_ms, frame_times,
+                                             calibration_enabled=not args.image,
+                                             selected_hand=selected_hand)
                     cv2.imshow(WINDOW_TITLE, preview)
-                    key = cv2.waitKey(0 if args.image else 1) & 0xFF
+                    # Poll still images too so mouse clicks redraw immediately.
+                    key = cv2.waitKey(30 if args.image else 1) & 0xFF
                     if key == ord("c"):
                         coordinate_space = COORDINATE_SPACES[
                             (COORDINATE_SPACES.index(coordinate_space) + 1) % len(COORDINATE_SPACES)
                         ]
                         if args.image:
                             continue
+                    if key == 9:  # Tab
+                        selected_hand += 1
+                        if args.image:
+                            continue
+                    if not args.image and key in (ord("k"), ord("r")):
+                        actions.append("calibrate" if key == ord("k") else "reset")
+                    if args.image and key == 255 and cv2.getWindowProperty(
+                        WINDOW_TITLE, cv2.WND_PROP_VISIBLE
+                    ) >= 1:
+                        continue
                     break
                 if key in (ord("q"), 27) or cv2.getWindowProperty(
                     WINDOW_TITLE, cv2.WND_PROP_VISIBLE
@@ -264,6 +382,14 @@ def run(args) -> None:
 def main(argv=None) -> int:
     args = parse_args(argv)
     try:
+        if args.list_cameras:
+            cameras = list_cameras()
+            for camera in cameras:
+                suffix = " (iPhone)" if camera.is_iphone else " (Desk View)" if camera.is_desk_view else ""
+                print(f"{camera.index}: {camera.name}{suffix}")
+            if not cameras:
+                print("No cameras were reported by macOS. Connect your iPhone or webcam and try again.")
+            return 0
         run(args)
     except KeyboardInterrupt:
         return 0

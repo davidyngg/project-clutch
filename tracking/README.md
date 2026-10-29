@@ -35,11 +35,60 @@ table units. These choices affect the display; JSON always contains all units.
 Each processed frame is printed as one JSON line.
 Press **Q**, **Escape**, or **Ctrl+C** to stop.
 
+## Calibrate wrist depth
+
+MediaPipe's normalized Z uses the wrist as its origin, so wrist Z stays near
+zero even when the whole hand moves toward the camera. Its `world_meters`
+coordinates are also centered on the hand. Subtracting an initial wrist Z
+does not recover whole-hand movement.
+
+The preview includes a separate **Wrist Z (estimated)** readout:
+
+1. Click **Calibrate** or press **K** while the preview window has focus.
+2. During the three-second countdown, place your hand in its baseline pose
+   (for example, spread flat on a table with the palm clearly visible).
+3. Hold still until **Baseline set** appears. The tracker captures 15
+   consecutive valid frames with stable apparent palm size.
+4. Move toward or away from the camera while keeping a similar palm angle.
+   Negative values mean toward the camera; positive values mean away.
+   **Reset** or **R** clears the baseline and any pending capture.
+
+The value is an approximate percentage of the baseline camera-to-hand
+distance: `-20%` means an estimated distance of 80% of the baseline distance.
+It is not centimeters or height above the table. The original coordinate
+table continues to show MediaPipe coordinates, including near-zero wrist Z.
+
+The estimate uses the ratio of baseline to current apparent palm size,
+measured from the wrist and the four finger-base joints. Finger tips are
+excluded so opening and closing fingers does not directly change the scale.
+This assumes an unchanged camera, zoom, and palm pose. Tilting the hand,
+occlusion, perspective, or detector noise can appear as depth movement;
+calibration cannot remove these ambiguities from one RGB camera.
+
+Left and right hands have separate baselines, retained for the current run.
+You can calibrate them together or one at a time. Baselines are associated
+with predicted handedness, not a persistent person ID; recalibrate when
+changing people or camera setup. Ambiguous labels, low label confidence,
+palms outside the frame, and very small palms show unavailable depth rather
+than zero. Image-size or mirror changes clear the baselines automatically.
+
+To start calibration automatically, including without a preview:
+
+```sh
+tracking/.venv/bin/python tracking/hand_tracking.py --calibrate
+tracking/.venv/bin/python tracking/hand_tracking.py --calibrate --no-preview
+```
+
+Calibration requires a live camera; it is disabled for `--image`.
+
+## Performance
+
 The performance display reports:
 
 - **Model:** elapsed time for the current MediaPipe detection call.
 - **Capture + processing:** current frame time through capture, color conversion,
-  inference, and coordinate extraction, before JSON output and preview rendering.
+  inference, coordinate extraction, and depth estimation, before JSON output
+  and preview rendering.
 - **Previous full frame:** elapsed time for the last completed camera iteration,
   including JSON output, drawing, and display wait. Slow output consumers can
   increase this number.
@@ -77,7 +126,7 @@ for a key press; camera preview updates continuously.
 ## Output and coordinate meaning
 
 Each JSON line contains `timestamp_ms`, `image_width`, `image_height`,
-`mirrored`, `timing`, and `hands`. `timing.inference_ms` and
+`mirrored`, `timing`, `depth_calibration`, and `hands`. `timing.inference_ms` and
 `timing.processing_ms` contain the current frame's model and capture/processing
 times in milliseconds, including when `--no-preview` is used.
 Timestamps are strictly increasing elapsed
@@ -93,6 +142,23 @@ Each landmark contains its `index`, `name`, and three coordinate sets:
 | `pixel` | Floating point x/y in the processed image: x × width and y × height. Origin is top left; y increases downward. |
 | `world_meters` | Estimated x/y/z in meters, centered on the individual hand. These do not locate the hand in the room. |
 
+During tracking, each hand also contains `calibrated_depth`:
+
+| Field | Meaning |
+| --- | --- |
+| `status` | `uncalibrated`, `calibrated`, or `unavailable`. |
+| `depth_ratio` | Baseline palm size / current palm size, estimating current camera distance / baseline camera distance. |
+| `depth_change_ratio` | `depth_ratio - 1`; zero at baseline, negative toward camera, positive away. Multiply by 100 for the displayed percentage. |
+| `baseline_timestamp_ms` | Timestamp when this hand's baseline was captured, or `null`. |
+| `reason` | Explanation when depth is absent, otherwise `null`. |
+
+Both ratios are `null` when uncalibrated or unavailable. The frame-level
+`depth_calibration` object provides `state` (`uncalibrated`, `countdown`,
+`collecting`, or `calibrated`), a display `message`, and `calibrated_hands`.
+The scale is the root-mean-square of the ten pairwise pixel distances between
+palm landmarks 0, 5, 9, 13, and 17. Calibration uses their median scale over
+15 consecutive frames whose scale range is at most 8% of that median.
+
 Landmark order: wrist (0), thumb (1–4), index finger (5–8), middle finger
 (9–12), ring finger (13–16), pinky (17–20). The tips are 4, 8, 12, 16, and 20.
 Pixel positions are not clamped; model predictions can extend beyond an edge.
@@ -103,7 +169,10 @@ identity. `handedness_score` measures the left/right classification, not the
 accuracy of every coordinate.
 
 For Python consumers, `extract_coordinates(result, width, height, timestamp_ms)`
-provides the same dictionary directly. Coordinate output is ready for a future
+provides the raw coordinate dictionary. Reuse a `RelativeDepthCalibration`
+instance and call `update(record)` on each frame to attach calibration data;
+call `request(timestamp_ms)` or `reset()` to control the baseline.
+Coordinate output is ready for a future
 Godot bridge; it does not yet drive `ManoHand.gd`, which expects joint rotations
 rather than landmark positions.
 
@@ -115,7 +184,8 @@ tracking/.venv/bin/python -m pip check
 ```
 
 Tests cover coordinate conversion, left/right association, empty detections,
-and actual model inference on sequential blank frames. The inference test is
-skipped if the model has not been downloaded.
+relative depth direction, calibration lifecycle, invalid samples, preservation
+of raw landmarks, and actual model inference on sequential blank frames.
+The inference test is skipped if the model has not been downloaded.
 
 Reference: [Google's Hand Landmarker Python guide](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker/python).
