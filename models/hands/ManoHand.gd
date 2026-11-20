@@ -29,6 +29,10 @@ func _ready() -> void:
 			push_error("MANO bone missing: " + bone_name)
 			return
 		_bone_ids[bone_name] = bone_id
+	
+	print("Loaded MANO bones: ", _bone_ids)
+
+	
 
 
 func set_joint_axis_angle(bone_name: String, axis_angle: Vector3) -> void:

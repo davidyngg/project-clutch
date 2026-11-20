@@ -5,7 +5,7 @@ Enumerating with another backend (for example ffmpeg) can produce different
 indices. This read-only lookup runs in the capture process and needs no extra
 Python packages. It does not open a camera or change iPhone lens/zoom settings.
 """
-
+from __future__ import annotations
 from dataclasses import dataclass
 from functools import cmp_to_key
 import ctypes

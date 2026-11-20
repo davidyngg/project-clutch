@@ -4,7 +4,7 @@ The output is a fraction of baseline camera distance, not meters. It assumes
 the same palm pose, camera position and zoom. Raw MediaPipe landmarks are never
 modified: their wrist-relative Z cannot measure whole-hand translation.
 """
-
+from __future__ import annotations
 from collections import Counter, deque
 from itertools import combinations
 import math
