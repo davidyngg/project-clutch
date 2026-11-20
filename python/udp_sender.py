@@ -92,15 +92,184 @@ try:
                 landmarks[8]
             )
 
-            mcp_bend = max(0.0, math.pi - mcp_angle)
-            pip_bend = max(0.0, math.pi - pip_angle)
-            dip_bend = max(0.0, math.pi - dip_angle)
+            #Middle finger angles
 
+            middle_mcp_angle = calculate_angle(
+                            landmarks[0],   # Wrist
+                            landmarks[9],   # Middle MCP
+                            landmarks[10]   # Middle PIP
+                        )
+            
+            middle_pip_angle = calculate_angle(
+                landmarks[9],   # Middle MCP
+                landmarks[10],  # Middle PIP
+                landmarks[11]   # Middle DIP
+            )
+
+            middle_dip_angle = calculate_angle(
+                landmarks[10],  # Middle PIP
+                landmarks[11],  # Middle DIP
+                landmarks[12]   # Middle TIP
+            )
+
+            # RING FINGER ANGLES
+
+            ring_mcp_angle = calculate_angle(
+                landmarks[0],   # Wrist
+                landmarks[13],  # Ring MCP
+                landmarks[14]   # Ring PIP
+            )
+
+            ring_pip_angle = calculate_angle(
+                landmarks[13],  # Ring MCP
+                landmarks[14],  # Ring PIP
+                landmarks[15]   # Ring DIP
+            )
+
+            ring_dip_angle = calculate_angle(
+                landmarks[14],  # Ring PIP
+                landmarks[15],  # Ring DIP
+                landmarks[16]   # Ring TIP
+            )
+
+            # PINKY FINGER ANGLES
+
+            pinky_mcp_angle = calculate_angle(
+                landmarks[0],   # Wrist
+                landmarks[17],  # Pinky MCP
+                landmarks[18]   # Pinky PIP
+            )
+
+            pinky_pip_angle = calculate_angle(
+                landmarks[17],  # Pinky MCP
+                landmarks[18],  # Pinky PIP
+                landmarks[19]   # Pinky DIP
+            )
+
+            pinky_dip_angle = calculate_angle(
+                landmarks[18],  # Pinky PIP
+                landmarks[19],  # Pinky DIP
+                landmarks[20]   # Pinky TIP
+            )
+
+            # THUMB ANGLES
+
+            thumb_mcp_angle = calculate_angle(
+                landmarks[1],  # Thumb CMC
+                landmarks[2],  # Thumb MCP
+                landmarks[3]   # Thumb IP
+            )
+
+            thumb_ip_angle = calculate_angle(
+                landmarks[2],  # Thumb MCP
+                landmarks[3],  # Thumb IP
+                landmarks[4]   # Thumb TIP
+            )
+            
+
+            raw_mcp_bend = max(0.0, math.pi - mcp_angle)
+            raw_pip_bend = max(0.0, math.pi - pip_angle)
+            raw_dip_bend = max(0.0, math.pi - dip_angle)
+
+
+            middle_mcp_bend = max(
+                0.0, math.pi - middle_mcp_angle - math.radians(10)
+            )
+
+            middle_pip_bend = max(
+                0.0, math.pi - middle_pip_angle - math.radians(5)
+            )
+
+            middle_dip_bend = max(
+                0.0, math.pi - middle_dip_angle - math.radians(5)
+            )
+
+            # RING FINGER BENDING
+
+            ring_mcp_bend = max(
+                0.0, math.pi - ring_mcp_angle - math.radians(10)
+            )
+
+            ring_pip_bend = max(
+                0.0, math.pi - ring_pip_angle - math.radians(5)
+            )
+
+            ring_dip_bend = max(
+                0.0, math.pi - ring_dip_angle - math.radians(5)
+            )
+
+            # PINKY FINGER BENDING
+
+            pinky_mcp_bend = max(
+                0.0, math.pi - pinky_mcp_angle - math.radians(10)
+            )
+
+            pinky_pip_bend = max(
+                0.0, math.pi - pinky_pip_angle - math.radians(5)
+            )
+
+            pinky_dip_bend = max(
+                0.0, math.pi - pinky_dip_angle - math.radians(5)
+            )
+
+            # THUMB BENDING
+
+            thumb_mcp_bend = max(
+                0.0, math.pi - thumb_mcp_angle - math.radians(5)
+            )
+
+            thumb_ip_bend = max(
+                0.0, math.pi - thumb_ip_angle - math.radians(5)
+            )
+
+            mcp_offset = math.radians(10)
+            pip_offset = math.radians(5)
+            dip_offset = math.radians(5)
+            
+            mcp_bend = max(0.0, raw_mcp_bend - mcp_offset)
+            pip_bend = max(0.0, raw_pip_bend - pip_offset)
+            dip_bend = max(0.0, raw_dip_bend - dip_offset)
+
+
+            
+
+            
             pose = [0.0] * 45
+
             pose[2] = -mcp_bend
             pose[5] = -pip_bend
             pose[8] = -dip_bend
-            
+
+            # MIDDLE FINGER
+            pose[11] = -middle_mcp_bend
+            pose[14] = -middle_pip_bend
+            pose[17] = -middle_dip_bend
+
+            # RING FINGER
+            pose[29] = -ring_mcp_bend
+            pose[32] = -ring_pip_bend
+            pose[35] = -ring_dip_bend
+
+            # PINKY FINGER
+            pose[20] = -pinky_mcp_bend
+            pose[23] = -pinky_pip_bend
+            pose[26] = -pinky_dip_bend
+
+            # THUMB - test X-axis on MCP joint
+            pose[36] = 0.0
+            pose[37] = thumb_mcp_bend * 0.5
+            pose[38] = 0.0
+
+            pose[39] = 0.0
+            pose[40] = thumb_mcp_bend
+            pose[41] = 0.0
+
+            pose[42] = 0.0
+            pose[43] = thumb_ip_bend
+            pose[44] = 0.0
+
+
+
             message = json.dumps({
                 "position": [godot_x, godot_y, godot_z],
                 "pose": pose
