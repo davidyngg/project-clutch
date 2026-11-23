@@ -32,13 +32,19 @@ func _ready() -> void:
 
 
 func set_joint_axis_angle(bone_name: String, axis_angle: Vector3) -> void:
-	# axis_angle = unit rotation axis * angle in RADIANS; this is not Euler XYZ.
 	if skeleton == null or not _bone_ids.has(bone_name):
 		return
+
+	# Right-hand rig is mirrored, so reverse the local joint rotation.
+	if name == "MANO_RIGHT":
+		axis_angle = -axis_angle
+
 	var angle = axis_angle.length()
 	var rotation = Quaternion.IDENTITY
+
 	if angle > 0.000001:
 		rotation = Quaternion(axis_angle / angle, angle)
+
 	skeleton.set_bone_pose_rotation(_bone_ids[bone_name], rotation)
 
 
