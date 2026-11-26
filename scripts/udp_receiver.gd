@@ -102,41 +102,93 @@ func _view_basis() -> Basis:
 ## [right, up, forward] components to a world-space vector.
 static func _to_world(view: Basis, v: Array) -> Vector3:
 	return view.x * float(v[0]) + view.y * float(v[1]) + view.z * float(v[2])
-
-
 func _apply_hand(data: Dictionary, view: Basis) -> void:
 	var label = str(data.get("handedness", ""))
+
 	if swap_handedness:
 		label = {"Left": "Right", "Right": "Left"}.get(label, label)
+
 	if not _hands.has(label):
 		return
+
 	var state: HandState = _hands[label]
 
-	var pos = data.get("position")
-	if pos is Array and pos.size() == 3:
-		state.target_position = state.starting_position + _to_world(view, pos) * POSITION_SCALE
-
+	# FINGER TRACKING
 	var landmarks = data.get("landmarks")
+
 	if landmarks is Array and landmarks.size() == 21:
 		var points := PackedVector3Array()
+
 		for p in landmarks:
 			if not (p is Array and p.size() == 3):
 				return
-			points.append(Vector3(float(p[0]), float(p[1]), float(p[2])))
+
+			points.append(Vector3(
+				float(p[0]), float(p[1]), float(p[2])
+			))
+
 		state.node.set_landmarks(points)
+
+		# GRABBING
 		var grabber: Node = state.node.find_child(
 			"CubeGrab", true, false
 		)
 
 		if grabber != null:
 			grabber.call(
-			"set_pinch_distance",
-			points[4].distance_to(points[8])
-			)	
+				"set_pinch_distance",
+				points[4].distance_to(points[8])
+			)
 
+	# WRIST ROTATION
 	var orientation = data.get("orientation")
+
 	if orientation is Dictionary:
 		_apply_orientation(state, orientation, view)
+
+	# MIXED REALITY POSITION ALIGNMENT
+	var pos = data.get("position")
+
+	if pos is Array and pos.size() == 3 and _camera != null:
+		var hand := state.node as Node3D
+
+		var viewport_size := get_viewport().get_visible_rect().size
+
+		var screen_point := Vector2(
+			0.5 + float(pos[0]) / 3.70,
+			0.5 - float(pos[2]) / 2.08
+		) * viewport_size
+
+		var depth := maxf(
+			0.5, 4.694 - float(pos[1])
+		)
+
+		var world_wrist := _camera.project_position(
+			screen_point, depth
+		)
+
+		var parent := hand.get_parent() as Node3D
+		var target := parent.to_local(world_wrist) if parent != null else world_wrist
+
+		var skeleton: Skeleton3D = state.node.skeleton
+
+		if skeleton != null:
+			var wrist_id := skeleton.find_bone("wrist")
+
+			if wrist_id != -1:
+				var wrist_local := hand.to_local(
+					skeleton.to_global(
+						skeleton.get_bone_global_pose(wrist_id).origin
+					)
+				)
+
+				target -= Basis(state.target_rotation) * (
+					wrist_local * hand.scale
+				)
+
+		state.target_position = target
+
+
 
 
 func _apply_orientation(state: HandState, orientation: Dictionary, view: Basis) -> void:

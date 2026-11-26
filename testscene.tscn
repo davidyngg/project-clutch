@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://g1mmgfckdscr" path="res://models/hands/hand_left.glb" id="4_asog6"]
 [ext_resource type="Script" uid="uid://6orj6ehogbjx" path="res://scripts/HandCollision.gd" id="4_mawog"]
 [ext_resource type="Script" uid="uid://by1ygrgwcw48m" path="res://scripts/CubeGrab.gd" id="5_b56k5"]
+[ext_resource type="Script" uid="uid://bw1rc1utju81v" path="res://scripts/CameraPassthrough.gd" id="7_scc5w"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_qkb5o"]
 
@@ -59,9 +60,9 @@ size = Vector3(0.25303555, 0.20129776, 0.2078247)
 material = SubResource("StandardMaterial3D_jotil")
 
 [node name="Camera3D" type="Camera3D" parent="WorldEnvironment" unique_id=1294665455]
-transform = Transform3D(-0.99656534, -0.082810245, 6.3935724e-05, 0, 0.0007720748, 0.9999997, -0.08281027, 0.99656504, -0.000769423, 0.12787022, 10.99939, 7.461257)
+transform = Transform3D(-0.99656534, -0.082810245, 6.3935724e-05, 0, 0.0007720748, 0.9999997, -0.08281027, 0.99656504, -0.000769423, 0.819, 10.999, 8.377)
 current = true
-fov = 40.0
+fov = 18.5
 
 [node name="UDPReceiver" type="Node" parent="." unique_id=325455521]
 script = ExtResource("1_jotil")
@@ -92,6 +93,9 @@ transform = Transform3D(0, 0, 5, 0, 5, 0, -5, 0, 0, -0.85, 6.296, 8.377)
 visible = false
 script = ExtResource("3_612pj")
 skeleton = NodePath("MANO_LEFT_Rig/Skeleton3D")
+
+[node name="cameraPassthrough" type="CanvasLayer" parent="." unique_id=66326183]
+script = ExtResource("7_scc5w")
 
 [editable path="MANO_RIGHT"]
 [editable path="MANO_LEFT"]

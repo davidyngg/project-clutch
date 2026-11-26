@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import sys
 import time
+import socket
 
 import cv2
 import mediapipe as mp
@@ -220,6 +221,12 @@ def positive_int(value: str) -> int:
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+
+    parser.add_argument(
+        "--passthrough",
+        action="store_true",
+        help="Send live camera footage to Godot"
+    )
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--camera", default="auto",
                         help="auto (prefers an iPhone on macOS), iphone, camera name, or numeric index")
@@ -258,6 +265,15 @@ def run(args) -> None:
         min_tracking_confidence=0.5,
     )
     with ExitStack() as stack:
+        video_socket = None
+
+        if args.passthrough:
+            video_socket = socket.socket(
+                socket.AF_INET, socket.SOCK_DGRAM
+            )
+            video_socket.setblocking(False)
+            stack.callback(video_socket.close)
+
         landmarker = stack.enter_context(vision.HandLandmarker.create_from_options(options))
         if args.image:
             still = cv2.imread(str(args.image))
@@ -313,6 +329,30 @@ def run(args) -> None:
             timestamp_ms = max((time.monotonic_ns() - start_ns) // 1_000_000,
                                previous_timestamp + 1)
             previous_timestamp = timestamp_ms
+            # Send live camera footage to Godot.
+            if video_socket is not None:
+                height, width = frame.shape[:2]
+
+                video_frame = cv2.resize(
+                    frame,
+                    (480, max(1, round(height * 480 / width)))
+                )
+
+                success, encoded = cv2.imencode(
+                    ".jpg",
+                    video_frame,
+                    [cv2.IMWRITE_JPEG_QUALITY, 60]
+                )
+
+                if success and encoded.nbytes < 60000:
+                    try:
+                        video_socket.sendto(
+                            encoded.tobytes(),
+                            ("127.0.0.1", 5006)
+                        )
+                    except OSError:
+                        pass
+
             rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
             inference_start_ns = time.perf_counter_ns()
