@@ -1,0 +1,110 @@
+[gd_scene format=3 uid="uid://cixv1tohn3oic"]
+
+[ext_resource type="Shader" uid="uid://dh7svh3po6fq7" path="res://menu_background.gdshader" id="1_8tivy"]
+[ext_resource type="Script" uid="uid://hr5ur8myba7a" path="res://scripts/GameSelection.gd" id="1_gk2da"]
+[ext_resource type="Texture2D" uid="uid://7edu86tmxf3v" path="res://assets/ClutchLogo.png" id="2_injun"]
+[ext_resource type="PackedScene" uid="uid://jak40tuxc2g8" path="res://scenes/game_card.tscn" id="4_7x6e8"]
+[ext_resource type="PackedScene" uid="uid://buayb7rxc3nxi" path="res://testscene.tscn" id="5_7x6e8"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_y66f1"]
+shader = ExtResource("1_8tivy")
+shader_parameter/time_scale = 1.0
+shader_parameter/color_a = Color(0.02, 0.03, 0.15, 1)
+shader_parameter/color_b = Color(0.08, 0.05, 0.22, 1)
+shader_parameter/glow_color = Color(0.24, 0.75, 1, 1)
+shader_parameter/glow_color_2 = Color(0.62, 0.35, 1, 1)
+
+[node name="GameSelection" type="Control" unique_id=424453956 node_paths=PackedStringArray("game_cards", "start_button", "back_button")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_gk2da")
+game_cards = [NodePath("MainContainer/VBoxContainer/GameCards/GameCard"), NodePath("MainContainer/VBoxContainer/GameCards/GameCard2"), NodePath("MainContainer/VBoxContainer/GameCards/GameCard3")]
+start_button = NodePath("MainContainer/VBoxContainer/Footer/StartButton")
+back_button = NodePath("MainContainer/VBoxContainer/Footer/BackButton")
+
+[node name="Background" type="ColorRect" parent="." unique_id=844417951]
+material = SubResource("ShaderMaterial_y66f1")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MainContainer" type="MarginContainer" parent="." unique_id=1498557562]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 40
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 40
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MainContainer" unique_id=831679099]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Logo" type="TextureRect" parent="MainContainer/VBoxContainer" unique_id=1605151589]
+custom_minimum_size = Vector2(0, 100)
+layout_mode = 2
+texture = ExtResource("2_injun")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="MainContainer/VBoxContainer" unique_id=171699975]
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+text = "SELECT AN EXPERIENCE"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="MainContainer/VBoxContainer" unique_id=1378687551]
+layout_mode = 2
+text = "Choose a mixed reality activity to begin."
+horizontal_alignment = 1
+
+[node name="GameCards" type="HBoxContainer" parent="MainContainer/VBoxContainer" unique_id=576190890]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="GameCard" parent="MainContainer/VBoxContainer/GameCards" unique_id=991745809 instance=ExtResource("4_7x6e8")]
+layout_mode = 2
+
+[node name="GameCard2" parent="MainContainer/VBoxContainer/GameCards" unique_id=1235751570 instance=ExtResource("4_7x6e8")]
+layout_mode = 2
+game_name = "Sandbox"
+description = "Explore hand interactions"
+game_scene = ExtResource("5_7x6e8")
+
+[node name="GameCard3" parent="MainContainer/VBoxContainer/GameCards" unique_id=367132745 instance=ExtResource("4_7x6e8")]
+layout_mode = 2
+game_name = "Pending"
+description = "New experience"
+
+[node name="Footer" type="HBoxContainer" parent="MainContainer/VBoxContainer" unique_id=786297331]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="BackButton" type="Button" parent="MainContainer/VBoxContainer/Footer" unique_id=267812382]
+custom_minimum_size = Vector2(160, 50)
+layout_mode = 2
+text = "Back"
+
+[node name="CalibrationStatus" type="Label" parent="MainContainer/VBoxContainer/Footer" unique_id=1014553602]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Calibration Complete"
+horizontal_alignment = 1
+
+[node name="StartButton" type="Button" parent="MainContainer/VBoxContainer/Footer" unique_id=461168360]
+custom_minimum_size = Vector2(240, 50)
+layout_mode = 2
+text = "Start Experience"
