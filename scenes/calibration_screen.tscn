@@ -71,6 +71,7 @@ countdown_label = NodePath("MainContainer/HBoxContainer/RightPanel/CountdownLabe
 depth_status_label = NodePath("MainContainer/HBoxContainer/RightPanel/DepthStatusLabel")
 message_label = NodePath("MainContainer/HBoxContainer/RightPanel/MessageLabel")
 recalibrate_button = NodePath("MainContainer/HBoxContainer/RightPanel/RecalibrateButton")
+game_selection_path = "uid://cixv1tohn3oic"
 
 [node name="Background" type="ColorRect" parent="." unique_id=121651050]
 material = SubResource("ShaderMaterial_y66f1")

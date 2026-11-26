@@ -7,6 +7,9 @@ extends Control
 @export var depth_status_label: Label
 @export var message_label: Label
 @export var recalibrate_button: Button
+@export_file("*.tscn") var game_selection_path: String
+
+var transition_requested := false
 
 var udp := PacketPeerUDP.new()
 
@@ -90,6 +93,14 @@ func _update_interface(data: Dictionary) -> void:
 			countdown_label.text = "Complete!"
 		_:
 			countdown_label.text = "--"
+			
+# Open game selection once calibration succeeds
+	if state == "calibrated" and valid_depth:
+		if not transition_requested and not SceneTransition.is_transitioning:
+			transition_requested = true
+
+			var menu := load(game_selection_path) as PackedScene
+			SceneTransition.change_to(menu)
 
 #generate a new request and reset the communication state 
 #that way python can establish a new calibration baseline
@@ -98,6 +109,7 @@ func request_calibration() -> void:
 	acknowledged = false
 	retry_timer = 0.0
 	last_status_ms = -1
+	transition_requested = false
 
 #release UDP socket when leaving calibration screen 
 func _exit_tree() -> void:

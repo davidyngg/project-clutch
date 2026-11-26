@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://boasbc6m1738w"]
+
+[ext_resource type="Script" uid="uid://bj3mnox4kwvo6" path="res://scripts/SceneTransition.gd" id="1_0wykx"]
+
+[node name="SceneTransition" type="CanvasLayer" unique_id=1036777374]
+layer = 100
+script = ExtResource("1_0wykx")
+
+[node name="FadeOverlay" type="ColorRect" parent="." unique_id=520152243]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 1)

@@ -1,7 +1,9 @@
 [gd_scene format=3 uid="uid://biqyyq3l345f"]
 
+[ext_resource type="Script" uid="uid://vrogm8rfh7ab" path="res://scripts/WelcomeScreen.gd" id="1_6diwj"]
 [ext_resource type="Shader" uid="uid://dh7svh3po6fq7" path="res://menu_background.gdshader" id="1_l7j8c"]
 [ext_resource type="Texture2D" uid="uid://7edu86tmxf3v" path="res://assets/ClutchLogo.png" id="1_uthqw"]
+[ext_resource type="PackedScene" uid="uid://b6qgs5o1c1uwf" path="res://scenes/calibration_screen.tscn" id="2_udil0"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_l7j8c"]
 shader = ExtResource("1_l7j8c")
@@ -48,6 +50,8 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+script = ExtResource("1_6diwj")
+calibration_scene = ExtResource("2_udil0")
 
 [node name="ColorRect" type="ColorRect" parent="." unique_id=1820340639]
 material = SubResource("ShaderMaterial_l7j8c")

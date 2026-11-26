@@ -29,9 +29,10 @@ func _select_game(card: Button) -> void:
 
 func _start_game() -> void:
 	if selected_scene != null:
-		get_tree().change_scene_to_packed(selected_scene)
+		SceneTransition.change_to(selected_scene)
+
 
 
 func _go_back() -> void:
 	if calibration_scene != null:
-		get_tree().change_scene_to_packed(calibration_scene)
+		SceneTransition.change_to(selected_scene)
