@@ -1,16 +1,17 @@
 [gd_scene format=3 uid="uid://b6qgs5o1c1uwf"]
 
-[ext_resource type="Shader" uid="uid://dh7svh3po6fq7" path="res://menu_background.gdshader" id="1_alqnc"]
 [ext_resource type="Script" uid="uid://cbbhero320vrg" path="res://scripts/CalibrationScreen.gd" id="1_g6r58"]
 [ext_resource type="Script" uid="uid://b1dwggl2i1kld" path="res://scripts/CameraPreview.gd" id="2_5spqi"]
+[ext_resource type="Material" uid="uid://cvdwduegrum0j" path="res://themes/neon_background.tres" id="2_s7ib5"]
+[ext_resource type="Shader" uid="uid://b37hkyfg5xa4" path="res://shaders/neon_background.gdshader" id="3_i48l0"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_y66f1"]
-shader = ExtResource("1_alqnc")
-shader_parameter/time_scale = 1.0
-shader_parameter/color_a = Color(0.02, 0.03, 0.15, 1)
-shader_parameter/color_b = Color(0.08, 0.05, 0.22, 1)
-shader_parameter/glow_color = Color(0.24, 0.75, 1, 1)
-shader_parameter/glow_color_2 = Color(0.62, 0.35, 1, 1)
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_kkxlt"]
+shader = ExtResource("3_i48l0")
+shader_parameter/animation_speed = 0.5
+shader_parameter/glow_strength = 1.0
+shader_parameter/particle_strength = 0.6
+shader_parameter/cyan = Color(0, 0.9, 1, 1)
+shader_parameter/violet = Color(0.66, 0.25, 1, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_alqnc"]
 bg_color = Color(0.07058824, 0.05882353, 0.14509805, 1)
@@ -74,7 +75,7 @@ recalibrate_button = NodePath("MainContainer/HBoxContainer/RightPanel/Recalibrat
 game_selection_path = "uid://cixv1tohn3oic"
 
 [node name="Background" type="ColorRect" parent="." unique_id=121651050]
-material = SubResource("ShaderMaterial_y66f1")
+material = ExtResource("2_s7ib5")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -99,6 +100,7 @@ layout_mode = 2
 theme_override_constants/separation = 40
 
 [node name="LeftPanel" type="VBoxContainer" parent="MainContainer/HBoxContainer" unique_id=267284144]
+material = SubResource("ShaderMaterial_kkxlt")
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 20

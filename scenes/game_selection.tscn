@@ -1,18 +1,10 @@
 [gd_scene format=3 uid="uid://cixv1tohn3oic"]
 
-[ext_resource type="Shader" uid="uid://dh7svh3po6fq7" path="res://menu_background.gdshader" id="1_8tivy"]
 [ext_resource type="Script" uid="uid://hr5ur8myba7a" path="res://scripts/GameSelection.gd" id="1_gk2da"]
+[ext_resource type="Material" uid="uid://cvdwduegrum0j" path="res://themes/neon_background.tres" id="2_7x6e8"]
 [ext_resource type="Texture2D" uid="uid://7edu86tmxf3v" path="res://assets/ClutchLogo.png" id="2_injun"]
 [ext_resource type="PackedScene" uid="uid://jak40tuxc2g8" path="res://scenes/game_card.tscn" id="4_7x6e8"]
 [ext_resource type="PackedScene" uid="uid://buayb7rxc3nxi" path="res://testscene.tscn" id="5_7x6e8"]
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_y66f1"]
-shader = ExtResource("1_8tivy")
-shader_parameter/time_scale = 1.0
-shader_parameter/color_a = Color(0.02, 0.03, 0.15, 1)
-shader_parameter/color_b = Color(0.08, 0.05, 0.22, 1)
-shader_parameter/glow_color = Color(0.24, 0.75, 1, 1)
-shader_parameter/glow_color_2 = Color(0.62, 0.35, 1, 1)
 
 [node name="GameSelection" type="Control" unique_id=424453956 node_paths=PackedStringArray("game_cards", "start_button", "back_button")]
 layout_mode = 3
@@ -27,7 +19,7 @@ start_button = NodePath("MainContainer/VBoxContainer/Footer/StartButton")
 back_button = NodePath("MainContainer/VBoxContainer/Footer/BackButton")
 
 [node name="Background" type="ColorRect" parent="." unique_id=844417951]
-material = SubResource("ShaderMaterial_y66f1")
+material = ExtResource("2_7x6e8")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

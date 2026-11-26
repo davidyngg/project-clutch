@@ -1,47 +1,26 @@
 [gd_scene format=3 uid="uid://biqyyq3l345f"]
 
 [ext_resource type="Script" uid="uid://vrogm8rfh7ab" path="res://scripts/WelcomeScreen.gd" id="1_6diwj"]
-[ext_resource type="Shader" uid="uid://dh7svh3po6fq7" path="res://menu_background.gdshader" id="1_l7j8c"]
 [ext_resource type="Texture2D" uid="uid://7edu86tmxf3v" path="res://assets/ClutchLogo.png" id="1_uthqw"]
 [ext_resource type="PackedScene" uid="uid://b6qgs5o1c1uwf" path="res://scenes/calibration_screen.tscn" id="2_udil0"]
+[ext_resource type="Material" uid="uid://cvdwduegrum0j" path="res://themes/neon_background.tres" id="3_udil0"]
+[ext_resource type="Script" uid="uid://c7cvelto8c2tn" path="res://scripts/NeonButton.gd" id="5_0pr2k"]
+[ext_resource type="Shader" uid="uid://cfb6oxycnqlag" path="res://shaders/neon_border.gdshader" id="5_f7y13"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_l7j8c"]
-shader = ExtResource("1_l7j8c")
-shader_parameter/time_scale = 1.0
-shader_parameter/color_a = Color(0.02, 0.03, 0.15, 1)
-shader_parameter/color_b = Color(0.08, 0.05, 0.22, 1)
-shader_parameter/glow_color = Color(0.24, 0.75, 1, 1)
-shader_parameter/glow_color_2 = Color(0.62, 0.35, 1, 1)
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_74s2i"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_udil0"]
-bg_color = Color(0.07058824, 0.05882353, 0.14509805, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.5647059, 0.38039216, 1, 1)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
-corner_detail = 14
-shadow_color = Color(0.5647059, 0.38039216, 1, 0.3764706)
-shadow_size = 3
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_1u1w0"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_l7j8c"]
-bg_color = Color(0.09803922, 0.08627451, 0.19607843, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.3254902, 0.8745098, 1, 1)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
-corner_detail = 14
-shadow_color = Color(0.5647059, 0.38039216, 1, 0.3764706)
-shadow_size = 12
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_di0b5"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_y66f1"]
+shader = ExtResource("5_f7y13")
+shader_parameter/cyan = Color(0, 0.9, 1, 1)
+shader_parameter/violet = Color(0.66, 0.25, 1, 1)
+shader_parameter/rect_size = Vector2(384, 94)
+shader_parameter/glow_strength = 1.0
+shader_parameter/corner_cut = 16.0
+shader_parameter/brightness = 1.0
 
 [node name="WelcomeScreen" type="Control" unique_id=1939843720]
 layout_mode = 3
@@ -54,7 +33,7 @@ script = ExtResource("1_6diwj")
 calibration_scene = ExtResource("2_udil0")
 
 [node name="ColorRect" type="ColorRect" parent="." unique_id=1820340639]
-material = SubResource("ShaderMaterial_l7j8c")
+material = ExtResource("3_udil0")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -73,16 +52,18 @@ grow_vertical = 2
 
 [node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer" unique_id=1182028378]
 layout_mode = 2
+theme_override_constants/separation = 24
 alignment = 1
 
 [node name="Logo" type="TextureRect" parent="CenterContainer/VBoxContainer" unique_id=1121418462]
-custom_minimum_size = Vector2(300, 100)
+custom_minimum_size = Vector2(700, 240)
 layout_mode = 2
 texture = ExtResource("1_uthqw")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="Title" type="Label" parent="CenterContainer/VBoxContainer" unique_id=2041711638]
+visible = false
 layout_mode = 2
 theme_override_font_sizes/font_size = 42
 text = "PROJECT CLUTCH"
@@ -90,15 +71,34 @@ horizontal_alignment = 1
 
 [node name="Subtitle" type="Label" parent="CenterContainer/VBoxContainer" unique_id=1988556513]
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.76862746, 0.8666667, 0.95686275, 1)
+theme_override_font_sizes/font_size = 28
 text = "A new way to interact."
 horizontal_alignment = 1
 
 [node name="Button" type="Button" parent="CenterContainer/VBoxContainer" unique_id=28080446]
-custom_minimum_size = Vector2(220, 56)
+custom_minimum_size = Vector2(360, 70)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_udil0")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_udil0")
-theme_override_styles/hover = SubResource("StyleBoxFlat_l7j8c")
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = SubResource("StyleBoxEmpty_74s2i")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_1u1w0")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_di0b5")
 text = "Get Started
 "
+script = ExtResource("5_0pr2k")
+
+[node name="NeonEffect" type="ColorRect" parent="CenterContainer/VBoxContainer/Button" unique_id=1660808208]
+show_behind_parent = true
+material = SubResource("ShaderMaterial_y66f1")
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -12.0
+offset_top = -12.0
+offset_right = 12.0
+offset_bottom = 12.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

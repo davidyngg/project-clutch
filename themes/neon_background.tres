@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cvdwduegrum0j"]
+
+[ext_resource type="Shader" uid="uid://b37hkyfg5xa4" path="res://shaders/neon_background.gdshader" id="1_tlaet"]
+
+[resource]
+shader = ExtResource("1_tlaet")
+shader_parameter/animation_speed = 0.5
+shader_parameter/glow_strength = 1.0
+shader_parameter/particle_strength = 0.6
+shader_parameter/cyan = Color(0, 0.9, 1, 1)
+shader_parameter/violet = Color(0.66, 0.25, 1, 1)
