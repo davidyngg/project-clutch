@@ -313,9 +313,13 @@ def run(args) -> None:
         frame_times = deque(maxlen=30)
         coordinate_space = args.coordinates
         selected_hand = 0
-        calibration = RelativeDepthCalibration()
-        if args.calibrate:
-            actions.append("calibrate")
+
+
+        calibration = RelativeDepthCalibration(delay_ms=3000, sample_count=15)
+        auto_calibrate = args.calibrate
+        calibration_started = None
+
+
         while True:
             frame_start_ns = time.perf_counter_ns()
             if args.image:
@@ -362,14 +366,64 @@ def run(args) -> None:
             height, width = frame.shape[:2]
             record = extract_coordinates(result, width, height, timestamp_ms, args.mirror)
             while actions:
+                #retrieve next action from the queue
                 action = actions.popleft()
+
                 if action == "calibrate":
-                    calibration.request(timestamp_ms)
+                    #request automatic calibration, indicate calibration hasn't started, clear past calibration data
+                    auto_calibrate = True
+                    calibration_started = None
+                    calibration.reset()
+                #clear existing calibration data, cancel pending auto calibration, clear countdowns starting timestamp
                 elif action == "reset":
                     calibration.reset()
+                    auto_calibrate = False
+                    calibration_started = None
+                #switch to the next hand 
                 elif action == "next_hand":
                     selected_hand += 1
-            calibration.update(record)
+
+            #Hand requiremnts (valid or not) for calibration to start
+            hands = record.get("hands", [])
+            valid_hand = False 
+
+            #make sure 1 hand is detected and that the hand is valid (confidence, number of points, and all points are finite and within bounds)
+            if len(hands) == 1:
+                hand = hands[0]
+                points = np.array([[landmark["normalized"]["x"], landmark["normalized"]["y"]] for landmark in hand["landmarks"]])                
+                valid_hand = (hand["handedness_score"] >= 0.7 and len(points) == 21 
+                    and np.all(np.isfinite(points)) and np.all((0 <= points) & (points <= 1)))
+
+            #Countdown
+            if auto_calibrate:
+                #check if hand is valid
+                if not valid_hand:
+                    #reset calibration if countdown already started
+                    if calibration_started is not None:
+                        calibration.reset()
+
+                    #allow countdown to restart when a valid hand is detected
+                    calibration_started = None
+
+                #start countdown if calid hand is present and calibration hasn't started yet
+                elif calibration_started is None:
+                    calibration.request(timestamp_ms)
+                    calibration_started = timestamp_ms
+
+            #update calibration using the current frames hand data
+            calibration.update(record)  
+
+            #get current calibration info and state
+            calibration_info = record["depth_calibration"] 
+
+            #stop once calibraction is successful
+            if calibration_info["state"] == "calibrated":
+                #check at least one detected hand is calibrated
+                if any(hand.get("calibrated_depth", {}).get("status") == "calibrated" for hand in hands):
+                   #stop auto calibration and reset countdown (prevents unwanted resets )
+                    auto_calibrate = False
+                
+            
             record["timing"] = {
                 "inference_ms": inference_ms,
                 "processing_ms": (time.perf_counter_ns() - frame_start_ns) / 1_000_000,

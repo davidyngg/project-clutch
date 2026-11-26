@@ -156,18 +156,13 @@ def hand_packet(hand: dict, width: int, height: int, mirrored: bool = False,
     wrist = hand["landmarks"][0]["normalized"]
     image_x = (1.0 - wrist["x"]) if mirrored else wrist["x"]
     depth_ratio = hand.get("calibrated_depth", {}).get("depth_change_ratio")
-    position = to_user([
-        (image_x - 0.5) * IMAGE_SCALE_X,
-        (wrist["y"] - 0.5) * IMAGE_SCALE_Y,
-        # Farther from the camera is positive. Uncalibrated hands keep their depth.
-        0.0 if depth_ratio is None else float(depth_ratio) * DEPTH_SCALE,
-    ])
+    position = [image_x, wrist["y"], depth_ratio] 
     local = (points - points[0]) @ axes.T / palm_length
     if smooth is not None:
         local = smooth(local)
     return {
         "handedness": physical_handedness(hand["handedness"], mirrored, view),
-        "position": [float(v) for v in position],
+        "position": [float(v) if v is not None else None for v in position],
         "orientation": {key: [float(v) for v in to_user(axis)]
                         for key, axis in zip("xyz", axes)},
         "landmarks": [[round(float(v), 5) for v in point] for point in local],

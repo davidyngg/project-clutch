@@ -16,10 +16,15 @@ const POSITION_SCALE = 1.0
 @export var right_hand_path: NodePath = ^"../MANO_RIGHT"
 ## Enable if each model follows your other hand.
 @export var swap_handedness := false
+@export var base_depth: float = 4.694
+@export var depth_scale: float = 4.694
+
+
 
 var udp := PacketPeerUDP.new()
 var _hands := {}
 var _camera: Camera3D
+
 
 
 class HandState:
@@ -32,13 +37,15 @@ class HandState:
 	var offset := Quaternion.IDENTITY
 	var last_tracked_rotation := Quaternion.IDENTITY
 	var has_tracked_rotation := false
+	var last_valid_depth: float 
 
-	func _init(hand: Node3D) -> void:
+	func _init(hand: Node3D, base_depth: float) -> void:
 		node = hand
 		starting_position = hand.position
 		starting_rotation = hand.quaternion
 		target_position = starting_position
 		target_rotation = starting_rotation
+		last_valid_depth = base_depth
 
 	func recenter() -> void:
 		target_position = starting_position
@@ -55,7 +62,7 @@ func _ready() -> void:
 		if hand == null:
 			push_warning("No %s hand at %s; its packets will be ignored." % [label, path])
 			continue
-		_hands[label] = HandState.new(hand)
+		_hands[label] = HandState.new(hand, base_depth)
 		print("Controlling ", label, " hand: ", hand.name)
 
 	var error = udp.bind(PORT)
@@ -155,13 +162,14 @@ func _apply_hand(data: Dictionary, view: Basis) -> void:
 		var viewport_size := get_viewport().get_visible_rect().size
 
 		var screen_point := Vector2(
-			0.5 + float(pos[0]) / 3.70,
-			0.5 - float(pos[2]) / 2.08
+			1 - float(pos[0]),
+			1 - float(pos[1]) 
 		) * viewport_size
 
-		var depth := maxf(
-			0.5, 4.694 - float(pos[1])
-		)
+		if pos[2] != null:
+			state.last_valid_depth = maxf(.5, base_depth + float(pos[2]) * depth_scale)
+		
+		var depth := state.last_valid_depth
 
 		var world_wrist := _camera.project_position(
 			screen_point, depth
