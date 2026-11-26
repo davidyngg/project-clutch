@@ -1,0 +1,97 @@
+[gd_scene format=3 uid="uid://cpk8eqpmdo8er"]
+
+[ext_resource type="Shader" uid="uid://f04n0tvcxtas" path="res://scripts/DepthColor.gdshader" id="1_gtdqi"]
+[ext_resource type="Script" uid="uid://g4op1okfm7hh" path="res://scripts/udp_receiver.gd" id="2_g0p0r"]
+[ext_resource type="PackedScene" uid="uid://vigpx8kpio6v" path="res://models/hands/hand_right.glb" id="3_nyobf"]
+[ext_resource type="Script" uid="uid://b2yia1tk4q68g" path="res://models/hands/ManoHand.gd" id="4_ll17y"]
+[ext_resource type="Script" uid="uid://6orj6ehogbjx" path="res://scripts/HandCollision.gd" id="5_fmk3g"]
+[ext_resource type="PackedScene" uid="uid://g1mmgfckdscr" path="res://models/hands/hand_left.glb" id="7_fanix"]
+[ext_resource type="Script" uid="uid://bw1rc1utju81v" path="res://scripts/CameraPassthrough.gd" id="8_87g71"]
+[ext_resource type="Script" uid="uid://o714h4b45pmt" path="res://scripts/DrawingManager.gd" id="8_gtdqi"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_qkb5o"]
+
+[sub_resource type="Sky" id="Sky_3jmfn"]
+sky_material = SubResource("ProceduralSkyMaterial_qkb5o")
+
+[sub_resource type="Environment" id="Environment_u3755"]
+background_mode = 2
+sky = SubResource("Sky_3jmfn")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_hkdkl"]
+render_priority = 0
+shader = ExtResource("1_gtdqi")
+shader_parameter/near_depth = 2.0
+shader_parameter/far_depth = 7.0
+shader_parameter/color_strength = 0.8
+
+[node name="AirCanvas" type="Node3D" unique_id=698555636]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=54515174]
+environment = SubResource("Environment_u3755")
+
+[node name="CSGCombiner3D" type="CSGCombiner3D" parent="WorldEnvironment" unique_id=947264186]
+transform = Transform3D(3.7824852, 0, 0, 0, 1, 0, 0, 0, 7.771307, 0, 7.256422, 0)
+use_collision = true
+
+[node name="CSGBox3D" type="CSGBox3D" parent="WorldEnvironment/CSGCombiner3D" unique_id=876783650]
+transform = Transform3D(1.4731231, 0, 0, 0, 1, 0, 0, 0, 1.7148893, 0, 0, 0)
+size = Vector3(10, 5, 10)
+
+[node name="CSGBox3D" type="CSGBox3D" parent="WorldEnvironment/CSGCombiner3D/CSGBox3D" unique_id=929902030]
+transform = Transform3D(1, 0, 0, 0, 1.2429266, 0, 0, 0, 1.0881201, -0.029463235, -0.55028486, 0.2044274)
+operation = 2
+size = Vector3(9, 5.201172, 8.389648)
+
+[node name="Camera3D" type="Camera3D" parent="WorldEnvironment" unique_id=1294665455]
+transform = Transform3D(-0.99656534, -0.082810245, 6.3935724e-05, 0, 0.0007720748, 0.9999997, -0.08281027, 0.99656504, -0.000769423, 0.819, 10.999, 8.377)
+current = true
+fov = 18.5
+
+[node name="UDPReceiver" type="Node" parent="." unique_id=325455521]
+script = ExtResource("2_g0p0r")
+
+[node name="MANO_RIGHT" parent="." unique_id=226908360 node_paths=PackedStringArray("skeleton") instance=ExtResource("3_nyobf")]
+transform = Transform3D(0, 0, -5, 0, 5, 0, 5, 0, 0, 0.81898713, 6.2961483, 8.376568)
+script = ExtResource("4_ll17y")
+skeleton = NodePath("MANO_RIGHT_Rig/Skeleton3D")
+finger_smoothing = 12.0
+
+[node name="HandMesh" parent="MANO_RIGHT/MANO_RIGHT_Rig/Skeleton3D" parent_id_path=PackedInt32Array(226908360, 671333133) index="0" unique_id=1034732797]
+material_override = SubResource("ShaderMaterial_hkdkl")
+
+[node name="HandCollision" type="Node" parent="MANO_RIGHT/MANO_RIGHT_Rig/Skeleton3D" parent_id_path=PackedInt32Array(226908360, 671333133) index="1" unique_id=1492981896]
+script = ExtResource("5_fmk3g")
+palm_width_scale = 0.95
+palm_length_scale = 0.85
+palm_thickness = 0.22
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=927192144]
+transform = Transform3D(0.8660254, -0.35355338, 0.35355338, 0, 0.70710677, 0.70710677, -0.5, -0.6123724, 0.6123724, 0, 0, 0)
+light_energy = 1.5
+shadow_enabled = true
+
+[node name="MANO_LEFT" parent="." unique_id=1259558069 node_paths=PackedStringArray("skeleton") instance=ExtResource("7_fanix")]
+transform = Transform3D(0, 0, 5, 0, 5, 0, -5, 0, 0, -0.85, 6.296, 8.377)
+visible = false
+script = ExtResource("4_ll17y")
+skeleton = NodePath("MANO_LEFT_Rig/Skeleton3D")
+
+[node name="MANO_LEFT_Rig" parent="MANO_LEFT" index="0" unique_id=1391454977]
+visible = false
+
+[node name="Skeleton3D" parent="MANO_LEFT/MANO_LEFT_Rig" index="0" unique_id=274732701]
+visible = false
+
+[node name="HandMesh" parent="MANO_LEFT/MANO_LEFT_Rig/Skeleton3D" index="0" unique_id=433271784]
+visible = false
+
+[node name="cameraPassthrough" type="CanvasLayer" parent="." unique_id=66326183]
+script = ExtResource("8_87g71")
+
+[node name="DrawingManager" type="Node3D" parent="." unique_id=1723405981]
+script = ExtResource("8_gtdqi")
+brush_shader = ExtResource("1_gtdqi")
+
+[editable path="MANO_RIGHT"]
+[editable path="MANO_LEFT"]

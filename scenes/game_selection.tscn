@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://7edu86tmxf3v" path="res://assets/ClutchLogo.png" id="2_injun"]
 [ext_resource type="PackedScene" uid="uid://jak40tuxc2g8" path="res://scenes/game_card.tscn" id="4_7x6e8"]
 [ext_resource type="PackedScene" uid="uid://buayb7rxc3nxi" path="res://testscene.tscn" id="5_7x6e8"]
+[ext_resource type="PackedScene" uid="uid://cpk8eqpmdo8er" path="res://scenes/air_canvas.tscn" id="5_kygqd"]
 
 [node name="GameSelection" type="Control" unique_id=424453956 node_paths=PackedStringArray("game_cards", "start_button", "back_button")]
 layout_mode = 3
@@ -69,6 +70,7 @@ alignment = 1
 
 [node name="GameCard" parent="MainContainer/VBoxContainer/GameCards" unique_id=991745809 instance=ExtResource("4_7x6e8")]
 layout_mode = 2
+game_scene = ExtResource("5_kygqd")
 
 [node name="GameCard2" parent="MainContainer/VBoxContainer/GameCards" unique_id=1235751570 instance=ExtResource("4_7x6e8")]
 layout_mode = 2

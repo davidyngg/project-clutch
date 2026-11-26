@@ -1,4 +1,6 @@
 extends Node
+signal pinch_updated(hand_label: String, distance: float)
+
 ## Receives hand packets from python/udp_sender.py and drives the MANO hands.
 ## Each packet: {"hands": [{"handedness", "position", "orientation", "landmarks"}]}.
 ## Position and palm axes arrive egocentric ([right, up, forward] from the
@@ -137,15 +139,16 @@ func _apply_hand(data: Dictionary, view: Basis) -> void:
 		state.node.set_landmarks(points)
 
 		# GRABBING
+		var pinch_distance := points[4].distance_to(points[8])
+
+		pinch_updated.emit(label, pinch_distance)
+
 		var grabber: Node = state.node.find_child(
 			"CubeGrab", true, false
 		)
 
 		if grabber != null:
-			grabber.call(
-				"set_pinch_distance",
-				points[4].distance_to(points[8])
-			)
+			grabber.call("set_pinch_distance", pinch_distance)
 
 	# WRIST ROTATION
 	var orientation = data.get("orientation")
