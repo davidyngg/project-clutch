@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://b2yia1tk4q68g" path="res://models/hands/ManoHand.gd" id="3_612pj"]
 [ext_resource type="PackedScene" uid="uid://g1mmgfckdscr" path="res://models/hands/hand_left.glb" id="4_asog6"]
 [ext_resource type="Script" uid="uid://6orj6ehogbjx" path="res://scripts/HandCollision.gd" id="4_mawog"]
+[ext_resource type="Script" uid="uid://by1ygrgwcw48m" path="res://scripts/CubeGrab.gd" id="5_b56k5"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_qkb5o"]
 
@@ -34,13 +35,18 @@ transform = Transform3D(1.4731231, 0, 0, 0, 1, 0, 0, 0, 1.7148893, 0, 0, 0)
 size = Vector3(10, 5, 10)
 
 [node name="CSGBox3D" type="CSGBox3D" parent="WorldEnvironment/CSGCombiner3D/CSGBox3D" unique_id=929902030]
-transform = Transform3D(1, 0, 0, 0, 1.2429266, 0, 0, 0, 1.0881201, -0.029463235, -0.55028486, 0.20442742)
+transform = Transform3D(1, 0, 0, 0, 1.2429266, 0, 0, 0, 1.0881201, -0.029463235, -0.55028486, 0.2044274)
 operation = 2
 size = Vector3(9, 5.201172, 8.389648)
 
 [node name="RigidBody3D2" type="RigidBody3D" parent="WorldEnvironment" unique_id=553568414]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.14, 3, 2.867)
+mass = 2.0
 gravity_scale = 0.0
+linear_damp_mode = 1
+linear_damp = 15.0
+angular_damp_mode = 1
+angular_damp = 15.0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WorldEnvironment/RigidBody3D2" unique_id=1161636795]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.677, 2.7, 5.672)
@@ -53,7 +59,7 @@ size = Vector3(0.25303555, 0.20129776, 0.2078247)
 material = SubResource("StandardMaterial3D_jotil")
 
 [node name="Camera3D" type="Camera3D" parent="WorldEnvironment" unique_id=1294665455]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 11, 9)
+transform = Transform3D(-0.99656534, -0.082810245, 6.3935724e-05, 0, 0.0007720748, 0.9999997, -0.08281027, 0.99656504, -0.000769423, 0.12787022, 10.99939, 7.461257)
 current = true
 fov = 40.0
 
@@ -64,12 +70,17 @@ script = ExtResource("1_jotil")
 transform = Transform3D(0, 0, -5, 0, 5, 0, 5, 0, 0, 0.81898713, 6.2961483, 8.376568)
 script = ExtResource("3_612pj")
 skeleton = NodePath("MANO_RIGHT_Rig/Skeleton3D")
+finger_smoothing = 12.0
 
 [node name="HandCollision" type="Node" parent="MANO_RIGHT/MANO_RIGHT_Rig/Skeleton3D" parent_id_path=PackedInt32Array(226908360, 1694046172) index="1" unique_id=1492981896]
 script = ExtResource("4_mawog")
 palm_width_scale = 0.95
 palm_length_scale = 0.85
 palm_thickness = 0.22
+
+[node name="CubeGrab" type="Node" parent="MANO_RIGHT/MANO_RIGHT_Rig/Skeleton3D/HandCollision" unique_id=1242236580 node_paths=PackedStringArray("cube")]
+script = ExtResource("5_b56k5")
+cube = NodePath("../../../../../WorldEnvironment/RigidBody3D2")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=927192144]
 transform = Transform3D(0.8660254, -0.35355338, 0.35355338, 0, 0.70710677, 0.70710677, -0.5, -0.6123724, 0.6123724, 0, 0, 0)

@@ -8,7 +8,7 @@ extends Node
 
 const PORT = 5005
 ## Smooth hand movement; higher follows the tracker more tightly.
-const SMOOTH_SPEED = 12.0
+const SMOOTH_SPEED = 20.0
 ## Godot units per sender unit.
 const POSITION_SCALE = 1.0
 
@@ -70,23 +70,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		for state in _hands.values():
 			state.recenter()
 		print("Hands recentered")
-
-
 func _process(delta: float) -> void:
 	while udp.get_available_packet_count() > 0:
 		var data = JSON.parse_string(udp.get_packet().get_string_from_utf8())
 		if typeof(data) != TYPE_DICTIONARY or not (data.get("hands") is Array):
 			continue
+
 		var view := _view_basis()
+
 		for hand_data in data["hands"]:
 			if hand_data is Dictionary:
 				_apply_hand(hand_data, view)
 
 	var weight = 1.0 - exp(-SMOOTH_SPEED * delta)
+
 	for state in _hands.values():
 		state.node.position = state.node.position.lerp(state.target_position, weight)
 		state.node.quaternion = state.node.quaternion.slerp(state.target_rotation, weight)
-
 
 ## Columns: the camera's level right, world up and level forward.
 func _view_basis() -> Basis:
@@ -124,6 +124,15 @@ func _apply_hand(data: Dictionary, view: Basis) -> void:
 				return
 			points.append(Vector3(float(p[0]), float(p[1]), float(p[2])))
 		state.node.set_landmarks(points)
+		var grabber: Node = state.node.find_child(
+			"CubeGrab", true, false
+		)
+
+		if grabber != null:
+			grabber.call(
+			"set_pinch_distance",
+			points[4].distance_to(points[8])
+			)	
 
 	var orientation = data.get("orientation")
 	if orientation is Dictionary:
@@ -144,4 +153,3 @@ func _apply_orientation(state: HandState, orientation: Dictionary, view: Basis) 
 	state.last_tracked_rotation = tracked
 	state.has_tracked_rotation = true
 	state.target_rotation = (tracked * state.offset).normalized()
-

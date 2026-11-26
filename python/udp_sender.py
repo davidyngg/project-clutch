@@ -43,7 +43,7 @@ HAND_TRACKING = PROJECT_ROOT / "tracking" / "hand_tracking.py"
 # (fraction of baseline distance) to Godot units.
 IMAGE_SCALE_X = 8.0
 IMAGE_SCALE_Y = 6.0
-DEPTH_SCALE = 4.0
+DEPTH_SCALE = 10.0
 
 # MediaPipe camera axes are image right, image down and away from the camera.
 # Each view maps a vector in those axes to the user's [right, up, forward].

@@ -83,12 +83,24 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if skeleton == null or _targets.is_empty():
 		return
+
 	var weight := 1.0 if finger_smoothing <= 0.0 else 1.0 - exp(-finger_smoothing * delta)
+
 	for bone_id in _targets:
 		var current := skeleton.get_bone_pose_rotation(bone_id)
 		var target: Quaternion = _targets[bone_id]
-		skeleton.set_bone_pose_rotation(bone_id, current.slerp(target, weight))
 
+		skeleton.set_bone_pose_rotation(
+			bone_id, current.slerp(target, weight)
+		)
+
+	# Prevent fingers from penetrating a held object.
+	var grabber := skeleton.get_node_or_null(
+		"HandCollision/CubeGrab"
+	)
+
+	if grabber != null:
+		grabber.call("constrain_grip", skeleton)
 
 ## Palm axes as columns: x from the pinky knuckle toward the index knuckle,
 ## y from the wrist toward the fingers, z the palm normal. Built exactly like
