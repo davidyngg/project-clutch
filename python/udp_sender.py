@@ -208,6 +208,25 @@ def main(argv=None) -> int:
                         packets.append(packet)
             except (json.JSONDecodeError, KeyError, IndexError, TypeError, ValueError):
                 continue
+
+            calibration = record.get("depth_calibration", {})
+            hands = record.get("hands", [])
+
+            status = {
+                "hand_detected": len(hands) > 0,
+                "calibration_state": calibration.get("state", "uncalibrated"),
+                "countdown_ms": calibration.get("countdown_ms", 0),
+                "calibration_message": calibration.get("message", ""),
+                "valid_depth": any(
+                    hand.get("calibrated_depth", {}).get("status") == "calibrated"
+                    for hand in hands
+                )
+            }
+
+            sock.sendto(
+                json.dumps(status).encode("utf-8"),
+                (args.host, 5007)
+            )
             if not packets:
                 continue
             sock.sendto(json.dumps({"hands": packets}).encode("utf-8"),

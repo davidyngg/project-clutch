@@ -1,6 +1,8 @@
 [gd_scene format=3 uid="uid://b6qgs5o1c1uwf"]
 
 [ext_resource type="Shader" uid="uid://dh7svh3po6fq7" path="res://menu_background.gdshader" id="1_alqnc"]
+[ext_resource type="Script" uid="uid://cbbhero320vrg" path="res://scripts/CalibrationScreen.gd" id="1_g6r58"]
+[ext_resource type="Script" uid="uid://b1dwggl2i1kld" path="res://scripts/CameraPreview.gd" id="2_5spqi"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_y66f1"]
 shader = ExtResource("1_alqnc")
@@ -55,13 +57,19 @@ corner_detail = 14
 shadow_color = Color(0.5647059, 0.38039216, 1, 0.3764706)
 shadow_size = 12
 
-[node name="CalibrationScreen" type="Control" unique_id=601514491]
+[node name="CalibrationScreen" type="Control" unique_id=601514491 node_paths=PackedStringArray("hand_detected_label", "calibration_state_label", "countdown_label", "depth_status_label", "message_label")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+script = ExtResource("1_g6r58")
+hand_detected_label = NodePath("MainContainer/HBoxContainer/RightPanel/HandDetectedLabel")
+calibration_state_label = NodePath("MainContainer/HBoxContainer/RightPanel/CalibrationStateLabel")
+countdown_label = NodePath("MainContainer/HBoxContainer/RightPanel/CountdownLabel")
+depth_status_label = NodePath("MainContainer/HBoxContainer/RightPanel/DepthStatusLabel")
+message_label = NodePath("MainContainer/HBoxContainer/RightPanel/MessageLabel")
 
 [node name="Background" type="ColorRect" parent="." unique_id=121651050]
 material = SubResource("ShaderMaterial_y66f1")
@@ -99,6 +107,7 @@ custom_minimum_size = Vector2(480, 360)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
+script = ExtResource("2_5spqi")
 
 [node name="InstructionLabel" type="Label" parent="MainContainer/HBoxContainer/LeftPanel" unique_id=463225100]
 layout_mode = 2

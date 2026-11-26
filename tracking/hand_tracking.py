@@ -415,6 +415,12 @@ def run(args) -> None:
 
             #get current calibration info and state
             calibration_info = record["depth_calibration"] 
+            calibration_info["countdown_ms"] = 0
+
+            if calibration_info["state"] == "countdown" and calibration_started is not None:
+                calibration_info["countdown_ms"] = max(
+                    0, 3000 - (timestamp_ms - calibration_started)
+                )
 
             #stop once calibraction is successful
             if calibration_info["state"] == "calibrated":
