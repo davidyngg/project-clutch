@@ -57,7 +57,7 @@ corner_detail = 14
 shadow_color = Color(0.5647059, 0.38039216, 1, 0.3764706)
 shadow_size = 12
 
-[node name="CalibrationScreen" type="Control" unique_id=601514491 node_paths=PackedStringArray("hand_detected_label", "calibration_state_label", "countdown_label", "depth_status_label", "message_label")]
+[node name="CalibrationScreen" type="Control" unique_id=601514491 node_paths=PackedStringArray("hand_detected_label", "calibration_state_label", "countdown_label", "depth_status_label", "message_label", "recalibrate_button")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -70,6 +70,7 @@ calibration_state_label = NodePath("MainContainer/HBoxContainer/RightPanel/Calib
 countdown_label = NodePath("MainContainer/HBoxContainer/RightPanel/CountdownLabel")
 depth_status_label = NodePath("MainContainer/HBoxContainer/RightPanel/DepthStatusLabel")
 message_label = NodePath("MainContainer/HBoxContainer/RightPanel/MessageLabel")
+recalibrate_button = NodePath("MainContainer/HBoxContainer/RightPanel/RecalibrateButton")
 
 [node name="Background" type="ColorRect" parent="." unique_id=121651050]
 material = SubResource("ShaderMaterial_y66f1")

@@ -294,6 +294,19 @@ def run(args) -> None:
                       "Calibrate after choosing the lens.", file=sys.stderr)
         output = stack.enter_context(args.output.open("x", encoding="utf-8")) if args.output else sys.stdout
         actions = deque()
+
+        #listen for calibration commands from godot during live tracking
+        control_socket = None
+        calibration_request_id = ""
+
+        if not args.image:
+            control_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            control_socket.bind(("127.0.0.1", 5008))
+            #stop socket from blocking the hand tracking loop
+            control_socket.setblocking(False)
+            #close socket when tracking ends 
+            stack.callback(control_socket.close)
+
         if not args.no_preview:
             stack.callback(cv2.destroyAllWindows)
             cv2.namedWindow(WINDOW_TITLE, cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO)
@@ -365,6 +378,26 @@ def run(args) -> None:
             inference_ms = (time.perf_counter_ns() - inference_start_ns) / 1_000_000
             height, width = frame.shape[:2]
             record = extract_coordinates(result, width, height, timestamp_ms, args.mirror)
+
+            #check for calibration commands without interupting hand tracking  
+            while control_socket is not None:
+                try:
+                    packet, _ = control_socket.recvfrom(1024)
+                except BlockingIOError:
+                    break
+                    #seperate calibration from its request ID
+                command, _, request_id = packet.decode(
+                    "utf-8", errors="replace"
+                ).partition(":")
+
+                #ignore repreated requests to prevent unwanted calibration resets
+                if (
+                    command == "calibrate"
+                    and request_id
+                    and request_id != calibration_request_id
+                ):
+                    calibration_request_id = request_id
+                    actions.append("calibrate")
             while actions:
                 #retrieve next action from the queue
                 action = actions.popleft()
@@ -415,6 +448,9 @@ def run(args) -> None:
 
             #get current calibration info and state
             calibration_info = record["depth_calibration"] 
+            #include request ID so Godot can acknowlege the response
+            calibration_info["request_id"] = calibration_request_id
+            #calculate the remaining countdown time for the godot interface
             calibration_info["countdown_ms"] = 0
 
             if calibration_info["state"] == "countdown" and calibration_started is not None:

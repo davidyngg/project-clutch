@@ -209,10 +209,13 @@ def main(argv=None) -> int:
             except (json.JSONDecodeError, KeyError, IndexError, TypeError, ValueError):
                 continue
 
+            #get calibration info needed by Godot interface
             calibration = record.get("depth_calibration", {})
             hands = record.get("hands", [])
 
+            #create seperate status packet form the hand tracking 
             status = {
+                "request_id": calibration.get("request_id", ""),
                 "hand_detected": len(hands) > 0,
                 "calibration_state": calibration.get("state", "uncalibrated"),
                 "countdown_ms": calibration.get("countdown_ms", 0),
@@ -221,8 +224,9 @@ def main(argv=None) -> int:
                     hand.get("calibrated_depth", {}).get("status") == "calibrated"
                     for hand in hands
                 )
+                
             }
-
+            #send calibration status even when no hands are detected
             sock.sendto(
                 json.dumps(status).encode("utf-8"),
                 (args.host, 5007)
