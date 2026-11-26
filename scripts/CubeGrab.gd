@@ -72,7 +72,7 @@ func _physics_process(_delta: float) -> void:
 
 	elif pinch_distance <= pinch_threshold:
 		if is_near_cube(pinch_center):
-			grab_cube(hand_transform, pinch_center)
+			grab_cube(hand_transform)
 
 
 # FINGERTIP POSITION
@@ -115,11 +115,7 @@ func is_near_cube(point: Vector3) -> bool:
 
 
 # GRAB OBJECT
-
-func grab_cube(
-	hand_transform: Transform3D,
-	pinch_center: Vector3
-) -> void:
+func grab_cube(hand_transform: Transform3D) -> void:
 
 	holding = true
 	release_started = -1
@@ -134,27 +130,10 @@ func grab_cube(
 	cube.collision_layer = 0
 	cube.collision_mask = 0
 
-	snap_to_fingers(pinch_center)
-
 	grab_offset = hand_transform.affine_inverse() * cube.global_transform
 
 	print("Cube grabbed")
-
-
-# ALIGN CUBE WITH FINGERS
-
-func snap_to_fingers(point: Vector3) -> void:
-	var collider := cube.get_node_or_null(
-		"CollisionShape3D"
-	) as CollisionShape3D
-
-	if collider == null:
-		return
-
-	var correction := point - collider.global_position
-
-	cube.global_position += correction
-
+	
 
 # RELEASE OBJECT
 
