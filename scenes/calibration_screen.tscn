@@ -1,0 +1,152 @@
+[gd_scene format=3 uid="uid://b6qgs5o1c1uwf"]
+
+[ext_resource type="Shader" uid="uid://dh7svh3po6fq7" path="res://menu_background.gdshader" id="1_alqnc"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_y66f1"]
+shader = ExtResource("1_alqnc")
+shader_parameter/time_scale = 1.0
+shader_parameter/color_a = Color(0.02, 0.03, 0.15, 1)
+shader_parameter/color_b = Color(0.08, 0.05, 0.22, 1)
+shader_parameter/glow_color = Color(0.24, 0.75, 1, 1)
+shader_parameter/glow_color_2 = Color(0.62, 0.35, 1, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_alqnc"]
+bg_color = Color(0.07058824, 0.05882353, 0.14509805, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.5647059, 0.38039216, 1, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+corner_detail = 14
+shadow_color = Color(0.5647059, 0.38039216, 1, 0.3764706)
+shadow_size = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_5spqi"]
+bg_color = Color(0.07058824, 0.05882353, 0.14509805, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.5647059, 0.38039216, 1, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+corner_detail = 14
+shadow_color = Color(0.5647059, 0.38039216, 1, 0.3764706)
+shadow_size = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_g6r58"]
+bg_color = Color(0.09803922, 0.08627451, 0.19607843, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.3254902, 0.8745098, 1, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+corner_detail = 14
+shadow_color = Color(0.5647059, 0.38039216, 1, 0.3764706)
+shadow_size = 12
+
+[node name="CalibrationScreen" type="Control" unique_id=601514491]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Background" type="ColorRect" parent="." unique_id=121651050]
+material = SubResource("ShaderMaterial_y66f1")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MainContainer" type="MarginContainer" parent="." unique_id=1253627809]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 60
+theme_override_constants/margin_top = 60
+theme_override_constants/margin_right = 60
+theme_override_constants/margin_bottom = 60
+
+[node name="HBoxContainer" type="HBoxContainer" parent="MainContainer" unique_id=1171610958]
+layout_mode = 2
+theme_override_constants/separation = 40
+
+[node name="LeftPanel" type="VBoxContainer" parent="MainContainer/HBoxContainer" unique_id=267284144]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="CameraPreview" type="TextureRect" parent="MainContainer/HBoxContainer/LeftPanel" unique_id=1283921199]
+custom_minimum_size = Vector2(480, 360)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="InstructionLabel" type="Label" parent="MainContainer/HBoxContainer/LeftPanel" unique_id=463225100]
+layout_mode = 2
+text = "Place your hand underneath the camera."
+horizontal_alignment = 1
+
+[node name="RightPanel" type="VBoxContainer" parent="MainContainer/HBoxContainer" unique_id=1689178714]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="StatusTitle" type="Label" parent="MainContainer/HBoxContainer/RightPanel" unique_id=203018574]
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+text = "HAND CALIBRATION"
+horizontal_alignment = 1
+
+[node name="HandDetectedLabel" type="Label" parent="MainContainer/HBoxContainer/RightPanel" unique_id=1211301207]
+layout_mode = 2
+text = "Hand Detection: Waiting"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CalibrationStateLabel" type="Label" parent="MainContainer/HBoxContainer/RightPanel" unique_id=508860691]
+layout_mode = 2
+text = "Calibration: Pending"
+horizontal_alignment = 1
+
+[node name="DepthStatusLabel" type="Label" parent="MainContainer/HBoxContainer/RightPanel" unique_id=667471373]
+layout_mode = 2
+text = "Depth: Not calibrated"
+horizontal_alignment = 1
+
+[node name="CountdownLabel" type="Label" parent="MainContainer/HBoxContainer/RightPanel" unique_id=750505619]
+layout_mode = 2
+theme_override_font_sizes/font_size = 64
+horizontal_alignment = 1
+
+[node name="MessageLabel" type="Label" parent="MainContainer/HBoxContainer/RightPanel" unique_id=1143296581]
+layout_mode = 2
+text = "Keep your hand steady."
+horizontal_alignment = 1
+
+[node name="RecalibrateButton" type="Button" parent="MainContainer/HBoxContainer/RightPanel" unique_id=1307712045]
+custom_minimum_size = Vector2(0, 55)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_alqnc")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_5spqi")
+theme_override_styles/hover = SubResource("StyleBoxFlat_g6r58")
+text = "Recalibrate"
