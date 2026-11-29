@@ -153,8 +153,7 @@ tracking/.venv/bin/python python/udp_sender.py --replay tools/test_movements.jso
 ```
 
 Record your own with `--record session.jsonl`, or make frames from a video
-with `tools/extract_clip.py`. To measure accuracy against the video, run
-`eval/run.sh` (see `eval/README.md`).
+with `tools/extract_clip.py`.
 
 `--view`, `--fit`, `--palm-refine`, `--hand-profile`, `--no-hand-profile`, `--camera`, `--host`, `--port`, `--replay`, `--loop`,
 `--record` and `--verbose` belong to the sender; every other option (`--calibrate`,
@@ -260,6 +259,47 @@ call `request(timestamp_ms)` or `reset()` to control the baseline.
 Coordinate output is ready for a future
 Godot bridge; it does not yet drive `ManoHand.gd`, which expects joint rotations
 rather than landmark positions.
+
+## WiLoR live tracking (experimental)
+
+[WiLoR](https://github.com/rolpotamias/WiLoR) is an alternative to MediaPipe:
+a YOLO hand detector plus a large ViT that fits a full 3D MANO hand to each
+hand it finds. `python/wilor_sender.py` sends the same UDP packets as
+`python/udp_sender.py`, so Godot needs no changes. With Godot running:
+
+```sh
+wilor/.venv/bin/python python/wilor_sender.py
+```
+
+It takes the same `--camera` (auto prefers the iPhone) and `--view`
+(overhead/front) options as `udp_sender.py`, or `--video FILE` instead of a
+camera. In the preview window K resets the depth baseline (hold your hands
+at their resting height) and Q or Esc quits; `--no-preview` hides it.
+The first start converts WiLoR's ViT for the Neural Engine (about a minute);
+later starts take about 15 seconds. On an M4 Pro it tracks one hand at about
+18 fps and two hands at about 10 fps (`--fast` is about 10% faster and
+slightly less accurate).
+
+Setup on a new machine (about 4.5 GB), from the project folder:
+
+```sh
+git clone https://github.com/rolpotamias/WiLoR.git wilor/WiLoR
+python3.10 -m venv wilor/.venv   # or: uv venv -p 3.10 wilor/.venv
+wilor/.venv/bin/pip install -r wilor/requirements.txt
+curl -L -o wilor/WiLoR/pretrained_models/detector.pt https://huggingface.co/spaces/rolpotamias/WiLoR/resolve/main/pretrained_models/detector.pt
+curl -L -o wilor/WiLoR/pretrained_models/wilor_final.ckpt https://huggingface.co/spaces/rolpotamias/WiLoR/resolve/main/pretrained_models/wilor_final.ckpt
+cp tracking/MANO_RIGHT.pkl wilor/WiLoR/mano_data/
+```
+
+`MANO_RIGHT.pkl` comes from https://mano.is.tue.mpg.de (free sign-up).
+
+Everything it needs lives in `wilor/` (not committed: the code, its 2.6 GB of
+weights, a Python 3.10 environment and a copy of `MANO_RIGHT.pkl`).
+WiLoR's code and weights are licensed CC BY-NC-ND 4.0 (non-commercial use
+only), its hand detector uses Ultralytics (AGPL-3.0) and MANO has its own
+non-commercial license, so none of it may be
+committed or shipped with the project. To remove it, delete the `wilor/`
+folder and `python/wilor_sender.py`.
 
 ## Verification
 

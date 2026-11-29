@@ -9,9 +9,18 @@ models/*.task
 models/*.download
 *.jsonl
 tools
+eval
+review
 
 # macOS specific ignores
 .DS_Store
+
 # Your measured hand (python/udp_sender.py saves it)
 python/hand_profile.json
 python/hand_profile.json.tmp
+
+# WiLoR
+wilor/WiLoR/
+tracking/MANO_RIGHT.pkl
+tracking/MANO_LEFT.pkl
+wilor/out/
