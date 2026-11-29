@@ -1,0 +1,7 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dimnbte5isn8j"]
+
+[ext_resource type="Shader" uid="uid://cqgd2o6sdj02o" path="res://addons/waterbox/assets/shaders/water.gdshader" id="1_mlyr4"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_mlyr4")
