@@ -95,17 +95,76 @@ tracking/.venv/bin/python python/udp_sender.py --calibrate
 The scene is a first-person view of the hands. By default the camera is
 expected overhead, looking down at the desk with you at the top of the image
 (macOS Desk View, or a camera above the screen). For a webcam that faces you,
-add `--view front`. Fingers are posed from MediaPipe's image landmarks (its
-metric world landmarks tilt badly from overhead), smoothed
-with a One Euro filter and clamped to real joint ranges (turn off
-`limit_joints` on a hand node to see the raw tracking).
+add `--view front`.
 
-`--view`, `--camera`, `--host`, `--port` and `--verbose` belong to the sender;
-every other option (`--calibrate`, `--mirror`, `--no-preview`, ...) is passed
-to `hand_tracking.py`. Raising a hand toward the camera lifts it, but only
-after depth calibration. Press **O** in Godot to recenter, making your current
-pose each hand's resting pose. If each model follows your other hand, enable
-`swap_handedness` on the `UDPReceiver` node.
+How the hands are posed:
+
+- The palm's rotation comes straight from MediaPipe's own 3D hand (its
+  image x and y plus its image depth), as the original version did. That
+  keeps wrist turns and curls steady. When MediaPipe briefly mistakes your
+  hand for the other one, its depth is unreliable, so for those frames the
+  palm is followed in the image from where it was.
+- Once your palm shape is known (see below), the image then fine-tunes that
+  rotation: the palm is turned by up to 15 degrees so your palm's shape
+  lines up with the image landmarks, changing by at most 3 degrees per frame
+  so it can't snap. `--palm-refine 0` turns this off (MediaPipe's rotation
+  as is); `--palm-refine 10` allows at most 10 degrees.
+- The fingers and thumb are then fitted by `python/hand_fit.py`: a jointed
+  hand (knuckles that bend and spread; middle and end joints that are
+  hinges; a thumb that curls in one plane; real joint ranges) placed onto
+  MediaPipe's image landmarks, which are accurate in x and y. MediaPipe's
+  depth guides each finger toward or away from the camera. Fingers can no
+  longer kink sideways or bend backward the way MediaPipe's raw 3D points
+  sometimes do. Each finger is also kept close to its last frame's angles
+  inside the fit, so the fingers are smoothed where the camera evidence is
+  weighed, rather than only by the filter afterward. Where the thumb tip
+  meets a fingertip in the image, the two are pulled together.
+- `--fit direct` sends MediaPipe's raw 3D hand instead (the original
+  version's points), and `--fit model` the older full model fit, for
+  comparison.
+- The output is smoothed with three One Euro filters: finger joints relative
+  to the palm, the palm's rotation, and the hand's position.
+- Your hand's proportions are measured automatically whenever the hand lies
+  flat, palm square to the camera (for example flat on the desk): the palm
+  shape from those frames, each bone's length from the longest it has looked
+  (a tilted bone only ever looks shorter). Pressing K (calibrate) in the
+  tracker captures them at once, and also sets the tracker's baseline for
+  raising the hand toward the camera. They are saved to
+  `python/hand_profile.json` and loaded at the next start, so the hand has
+  your proportions from the first frame; laying it flat or K still
+  re-measures it. `--no-hand-profile` starts from the default hand instead
+  (do this, or press K, when someone else uses the tracker). Replays leave
+  the file alone unless you pass `--hand-profile FILE`.
+- `models/hands/ManoHand.gd` turns each model's palm to match the tracked
+  palm and aims every finger bone along its tracked segment, twisting each
+  finger (at most 30 degrees) so it bends in the same plane as yours, within
+  joint limits counted from a straight finger. Each finger's first two
+  segments (and the thumb's) are stretched to your own proportions, which
+  the sender measures, so the model's fingers bend where yours do and reach
+  as far (turn `match_proportions` off on the hand nodes for MANO's own
+  proportions). When your thumb touches a fingertip, the model's thumb is
+  bent to meet the model's fingertip; turn `pinch_contact` off to see the
+  raw aim.
+
+To test without a camera, replay recorded frames at their original speed:
+
+```sh
+tracking/.venv/bin/python python/udp_sender.py --replay tools/test_movements.jsonl --loop
+```
+
+Record your own with `--record session.jsonl`, or make frames from a video
+with `tools/extract_clip.py`. To measure accuracy against the video, run
+`eval/run.sh` (see `eval/README.md`).
+
+`--view`, `--fit`, `--palm-refine`, `--hand-profile`, `--no-hand-profile`, `--camera`, `--host`, `--port`, `--replay`, `--loop`,
+`--record` and `--verbose` belong to the sender; every other option (`--calibrate`,
+`--mirror`, `--no-preview`, ...) is passed to `hand_tracking.py`. Press **L**
+in Godot to cycle a debug overlay on each hand: the model's bones (orange)
+against the tracked finger directions at the model's lengths (green), then
+also the tracked hand at your own proportions (cyan). Press **O** in Godot to
+recenter, making your current pose each hand's resting pose. If each model
+follows your other hand, enable `swap_handedness` on the `UDPReceiver` node.
+Turn off `limit_joints` on a hand node to see the raw tracking.
 
 ## Performance
 

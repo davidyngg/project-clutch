@@ -8,6 +8,10 @@ __pycache__/
 models/*.task
 models/*.download
 *.jsonl
+tools
 
 # macOS specific ignores
 .DS_Store
+# Your measured hand (python/udp_sender.py saves it)
+python/hand_profile.json
+python/hand_profile.json.tmp

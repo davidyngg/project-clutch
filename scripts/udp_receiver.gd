@@ -1,14 +1,16 @@
 extends Node
 ## Receives hand packets from python/udp_sender.py and drives the MANO hands.
-## Each packet: {"hands": [{"handedness", "position", "orientation", "landmarks"}]}.
-## Position and palm axes arrive egocentric ([right, up, forward] from the
-## user's point of view) and are mapped onto the camera's level heading, so
-## the hands move as the user sees their own hands.
+## Each packet: {"hands": [{"handedness", "position", "points"}]}.
+## Position and the 21 hand points arrive egocentric ([right, up, forward]
+## from the user's point of view) and are mapped onto the camera's level
+## heading, so the hands move as the user sees their own hands. Each hand
+## model turns its palm to match the tracked palm and aims its fingers along
+## the tracked finger segments (see ManoHand.gd).
 ## Press O to recenter: each hand's current pose becomes its resting pose.
 
 const PORT = 5005
 ## Smooth hand movement; higher follows the tracker more tightly.
-const SMOOTH_SPEED = 12.0
+const SMOOTH_SPEED = 20.0
 ## Godot units per sender unit.
 const POSITION_SCALE = 1.0
 
@@ -116,32 +118,19 @@ func _apply_hand(data: Dictionary, view: Basis) -> void:
 	if pos is Array and pos.size() == 3:
 		state.target_position = state.starting_position + _to_world(view, pos) * POSITION_SCALE
 
-	var landmarks = data.get("landmarks")
-	if landmarks is Array and landmarks.size() == 21:
-		var points := PackedVector3Array()
-		for p in landmarks:
-			if not (p is Array and p.size() == 3):
-				return
-			points.append(Vector3(float(p[0]), float(p[1]), float(p[2])))
-		state.node.set_landmarks(points)
-
-	var orientation = data.get("orientation")
-	if orientation is Dictionary:
-		_apply_orientation(state, orientation, view)
-
-
-func _apply_orientation(state: HandState, orientation: Dictionary, view: Basis) -> void:
-	var axes: Array[Vector3] = []
-	for key in ["x", "y", "z"]:
-		var v = orientation.get(key)
-		if not (v is Array and v.size() == 3):
+	var raw_points = data.get("points")
+	if not (raw_points is Array and raw_points.size() == 21):
+		return
+	var points := PackedVector3Array()
+	for p in raw_points:
+		if not (p is Array and p.size() == 3):
 			return
-		axes.append(_to_world(view, v))
-	var user_palm = Basis(axes[0], axes[1], axes[2]).orthonormalized()
-	# Rotate the model so its palm axes line up with the user's.
-	var model_palm: Basis = state.node.get_palm_basis()
-	var tracked = Quaternion((user_palm * model_palm.inverse()).orthonormalized())
-	state.last_tracked_rotation = tracked
+		points.append(_to_world(view, p))
+	var tracked: Basis = state.node.set_tracked_points(points)
+	var parent := state.node.get_parent_node_3d() as Node3D
+	if parent:
+		tracked = parent.global_basis.orthonormalized().inverse() * tracked
+	var rotation := Quaternion(tracked.orthonormalized())
+	state.last_tracked_rotation = rotation
 	state.has_tracked_rotation = true
-	state.target_rotation = (tracked * state.offset).normalized()
-
+	state.target_rotation = (rotation * state.offset).normalized()
