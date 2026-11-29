@@ -229,6 +229,8 @@ def parse_args(argv=None):
     parser.add_argument("--model", type=Path, default=DEFAULT_MODEL)
     parser.add_argument("--num-hands", type=positive_int, default=2)
     parser.add_argument("--mirror", action="store_true", help="flip input before inference")
+    parser.add_argument("--rotate-180", action="store_true",
+                        help="turn the camera image upside down before inference (camera mounted the other way round)")
     parser.add_argument("--no-preview", action="store_true", help="disable the preview window")
     parser.add_argument("--coordinates", choices=COORDINATE_SPACES, default="normalized",
                         help="coordinate units shown in the preview (press C to cycle)")
@@ -320,6 +322,8 @@ def run(args) -> None:
                 ok, frame = camera.read()
                 if not ok:
                     raise RuntimeError("Camera stopped delivering frames. Check its connection and permissions.")
+            if args.rotate_180:
+                frame = cv2.rotate(frame, cv2.ROTATE_180)
             if args.mirror:
                 frame = cv2.flip(frame, 1)
             timestamp_ms = max((time.monotonic_ns() - start_ns) // 1_000_000,

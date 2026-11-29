@@ -35,6 +35,21 @@ tracking**. The tracker keeps running while you press Play as often as you
 like, and stops with **Stop** or when you close the editor. This is the best
 way with WiLoR, which takes about 15 seconds to load.
 
+**Wrist movement sensitivity** (in the dock) multiplies how far the hands move
+across the camera image, sideways and along the table, the same way.
+
+**Depth sensitivity** (in the dock) multiplies how far the hands move toward
+or away from the camera: 2x means half the real movement gives the same
+movement in Godot. It applies right away, even while the game runs, and works
+with both trackers. A HandTracker node can override it.
+
+**Tracker settings:** the **Settings...** button next to the tracker opens a
+page with every option of the selected tracker, for example how many hands
+to track, which hand, WiLoR's fast mode, Neural Engine use and detector
+size, or MediaPipe's finger fitting. They are saved per computer in
+`runtime/settings.cfg` and apply the next time the tracker starts (from the
+dock or a HandTracker node).
+
 **From a scene:** add a **HandTracker** node (Add Node > HandTracker). When the
 scene runs it starts the tracker picked in the dock, unless one is already
 running, and stops it when the game closes. Its options:
@@ -47,7 +62,13 @@ running, and stops it when the game closes. Its options:
 | Keep Running After Exit | leave it running for the next Play (stop it in the dock) |
 | Port | UDP port, 0 for the dock's (5005) |
 | Reset Depth Key | K by default: resets the depth baseline from the game, like K in the preview window (hold your hands at their resting height; with MediaPipe it starts the 3-second calibration) |
+| Origin Key | O by default: where each hand is now becomes its resting spot in the scene (saved). Each hand also sets its origin by itself the first time it is seen (Auto Origin); the dock's **Forget origin** clears it |
 | Overlay Key | shows an in-game status panel (F3 by default) |
+
+In the running game, two buttons in the top-left corner open the **Status**
+panel (also F3) and a **Settings** panel with origin calibration, wrist
+movement and depth sensitivity, and a zoom that widens or narrows the camera's
+view of the movement space. Changes there are saved and show up in the dock.
 
 Read the hands in your scripts:
 

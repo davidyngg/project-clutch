@@ -5,6 +5,7 @@ extends VBoxContainer
 
 const Paths = preload("res://addons/hand_tracking/tracker_paths.gd")
 const TrackerProcess = preload("res://addons/hand_tracking/tracker_process.gd")
+const SettingsPage = preload("res://addons/hand_tracking/settings_page.gd")
 const MAX_LOG_LINES := 400
 const STOP_TIMEOUT_MS := 12000
 
@@ -26,6 +27,10 @@ var _tracker_state: Label
 var _camera_option: OptionButton
 var _view_option: OptionButton
 var _preview_check: CheckBox
+var _rotate_check: CheckBox
+var _move_spin: SpinBox
+var _depth_spin: SpinBox
+var _settings_time := 0
 var _port_spin: SpinBox
 var _start_button: Button
 var _stop_button: Button
@@ -35,6 +40,8 @@ var _cancel_button: Button
 var _mano_box: VBoxContainer
 var _camera_box: VBoxContainer
 var _log: TextEdit
+var _main: VBoxContainer
+var _settings_page: Control
 var _file_dialog: EditorFileDialog
 
 
@@ -47,16 +54,24 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	add_theme_constant_override("separation", 6)
+	_main = VBoxContainer.new()
+	_main.add_theme_constant_override("separation", 6)
+	_main.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(_main)
+	_settings_page = SettingsPage.new()
+	_settings_page.visible = false
+	_settings_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_settings_page.closed.connect(func(): _settings_page.visible = false; _main.visible = true)
+	add_child(_settings_page)
 	_status = RichTextLabel.new()
 	_status.bbcode_enabled = true
 	_status.fit_content = true
 	_status.scroll_active = false
-	add_child(_status)
+	_main.add_child(_status)
 
 	var grid := GridContainer.new()
 	grid.columns = 2
-	add_child(grid)
+	_main.add_child(grid)
 
 	_tracker_option = OptionButton.new()
 	for tracker in Paths.TRACKERS:
@@ -64,7 +79,14 @@ func _build() -> void:
 	_tracker_option.select(Paths.TRACKERS.find(settings["tracker"]))
 	_tracker_option.item_selected.connect(func(i): _change("tracker", Paths.TRACKERS[i]))
 	_tracker_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_add_row(grid, "Tracker", _tracker_option)
+	var tracker_row := HBoxContainer.new()
+	tracker_row.add_child(_tracker_option)
+	var settings_button := Button.new()
+	settings_button.text = "Settings..."
+	settings_button.tooltip_text = "Tweak the selected tracker: hands to track, fast mode and more."
+	settings_button.pressed.connect(_open_settings)
+	tracker_row.add_child(settings_button)
+	_add_row(grid, "Tracker", tracker_row)
 	_tracker_state = Label.new()
 	_add_row(grid, "", _tracker_state)
 
@@ -88,6 +110,41 @@ func _build() -> void:
 	_view_option.select(maxi(0, Paths.VIEWS.find(settings["view"])))
 	_view_option.item_selected.connect(func(i): _change("view", Paths.VIEWS[i]))
 	_add_row(grid, "Camera view", _view_option)
+
+	var move_spin := SpinBox.new()
+	move_spin.min_value = 0.1
+	move_spin.max_value = 10.0
+	move_spin.step = 0.1
+	move_spin.value = settings["movement_sensitivity"]
+	move_spin.suffix = "x"
+	move_spin.tooltip_text = ("Multiplies wrist movement across the camera image (sideways and along the "
+		+ "table): higher means less real movement moves the hands in Godot. Applies right away.")
+	move_spin.value_changed.connect(func(v): _change("movement_sensitivity", v))
+	_add_row(grid, "Wrist movement sensitivity", move_spin)
+	_move_spin = move_spin
+
+	var depth_spin := SpinBox.new()
+	depth_spin.min_value = 0.1
+	depth_spin.max_value = 10.0
+	depth_spin.step = 0.1
+	depth_spin.value = settings["depth_sensitivity"]
+	depth_spin.suffix = "x"
+	depth_spin.tooltip_text = ("Multiplies depth movement (toward or away from the camera): higher means "
+		+ "less real movement moves the hands in Godot. Applies right away, even while the game runs.")
+	depth_spin.value_changed.connect(func(v): _change("depth_sensitivity", v))
+	_add_row(grid, "Depth sensitivity", depth_spin)
+	_depth_spin = depth_spin
+
+	var rotate_check := CheckBox.new()
+	rotate_check.text = "Rotate the camera image 180° (arms enter from the bottom)"
+	rotate_check.tooltip_text = ("The trackers expect your arms to come in from the TOP of the camera image "
+		+ "(camera across the table, looking down at you). Turn this on only if your arms come in from the "
+		+ "bottom (camera behind you). Leave it off otherwise, or the hands turn around. The Godot view is "
+		+ "first-person either way. Applies the next time the tracker starts.")
+	rotate_check.button_pressed = settings["rotate_180"]
+	rotate_check.toggled.connect(func(on): _change("rotate_180", on))
+	_add_row(grid, "", rotate_check)
+	_rotate_check = rotate_check
 
 	_preview_check = CheckBox.new()
 	_preview_check.text = "Show the camera preview window"
@@ -121,9 +178,17 @@ func _build() -> void:
 		Paths.send_command(int(settings["port"]), "reset_depth")
 		_say("Depth reset sent: hold your hands at their resting height."))
 	buttons.add_child(_reset_button)
-	add_child(buttons)
+	var origin_button := Button.new()
+	origin_button.text = "Forget origin"
+	origin_button.tooltip_text = ("Forget the saved hand origin. In the game each hand sets a new one where it is "
+		+ "first seen; press O there to set it by hand.")
+	origin_button.pressed.connect(func():
+		Paths.save_origin({})
+		_say("Saved origin forgotten: the next game run sets a new one when your hands appear."))
+	buttons.add_child(origin_button)
+	_main.add_child(buttons)
 
-	add_child(HSeparator.new())
+	_main.add_child(HSeparator.new())
 	var setup := HBoxContainer.new()
 	_install_button = Button.new()
 	_install_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -133,7 +198,7 @@ func _build() -> void:
 	_cancel_button.text = "Cancel"
 	_cancel_button.pressed.connect(_cancel_setup)
 	setup.add_child(_cancel_button)
-	add_child(setup)
+	_main.add_child(setup)
 
 	_mano_box = VBoxContainer.new()
 	var mano_text := Label.new()
@@ -152,7 +217,7 @@ func _build() -> void:
 	choose.pressed.connect(_choose_mano)
 	mano_buttons.add_child(choose)
 	_mano_box.add_child(mano_buttons)
-	add_child(_mano_box)
+	_main.add_child(_mano_box)
 
 	_camera_box = VBoxContainer.new()
 	_camera_box.visible = false
@@ -165,7 +230,7 @@ func _build() -> void:
 	privacy.text = "Open Camera privacy settings"
 	privacy.pressed.connect(func(): OS.shell_open(Paths.CAMERA_PRIVACY_URL); _camera_box.visible = false)
 	_camera_box.add_child(privacy)
-	add_child(_camera_box)
+	_main.add_child(_camera_box)
 
 	var log_header := HBoxContainer.new()
 	var log_label := Label.new()
@@ -185,14 +250,14 @@ func _build() -> void:
 		DirAccess.make_dir_recursive_absolute(Paths.runtime_dir())
 		OS.shell_open(Paths.runtime_dir()))
 	log_header.add_child(folder)
-	add_child(log_header)
+	_main.add_child(log_header)
 
 	_log = TextEdit.new()
 	_log.editable = false
 	_log.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	_log.custom_minimum_size = Vector2(0, 220)
 	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_child(_log)
+	_main.add_child(_log)
 
 	_file_dialog = EditorFileDialog.new()
 	_file_dialog.access = EditorFileDialog.ACCESS_FILESYSTEM
@@ -212,9 +277,23 @@ func _add_row(grid: GridContainer, label_text: String, control: Control) -> void
 
 
 func _change(key: String, value) -> void:
+	# Start from the file: the running game may have changed other settings.
+	settings = Paths.load_settings()
 	settings[key] = value
 	Paths.save_settings(settings)
+	_settings_time = FileAccess.get_modified_time(Paths.settings_path())
 	_update_ui()
+
+
+## Show settings changed from the game's Settings panel.
+func _reload_settings_if_changed() -> void:
+	var changed := FileAccess.get_modified_time(Paths.settings_path())
+	if changed == _settings_time:
+		return
+	_settings_time = changed
+	settings = Paths.load_settings()
+	_move_spin.set_value_no_signal(settings["movement_sensitivity"])
+	_depth_spin.set_value_no_signal(settings["depth_sensitivity"])
 
 
 # --- Tracker ---
@@ -316,6 +395,13 @@ func _cancel_setup() -> void:
 		_say("Cancelling...")
 
 
+func _open_settings() -> void:
+	var running := _process_kind == "tracker" and _busy() or not Paths.running_tracker().is_empty()
+	_settings_page.open(settings["tracker"], running)
+	_main.visible = false
+	_settings_page.visible = true
+
+
 func _choose_mano() -> void:
 	_file_dialog.current_dir = OS.get_environment("HOME").path_join("Downloads")
 	_file_dialog.popup_file_dialog()
@@ -378,6 +464,7 @@ func _process(delta: float) -> void:
 	if _poll_timer <= 0.0:
 		_poll_timer = 1.0
 		_tail_foreign_log()
+		_reload_settings_if_changed()
 		_update_ui()
 
 
@@ -463,6 +550,7 @@ func _update_ui() -> void:
 	_camera_option.disabled = tracking
 	_view_option.disabled = tracking
 	_preview_check.disabled = tracking
+	_rotate_check.disabled = tracking
 	_port_spin.editable = not tracking
 	_install_button.disabled = installing or tracking
 	_install_button.text = ("Install %s" if state != Paths.READY else "Reinstall / repair %s") \

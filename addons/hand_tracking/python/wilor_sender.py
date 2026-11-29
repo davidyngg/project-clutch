@@ -368,9 +368,12 @@ class HandTracker:
     that do not look like a hand (plausible()) are dropped with their track.
     A hand that is lost gets no packet: nothing stale or extrapolated."""
 
-    def __init__(self, wilor: Wilor, detect_every: int = 3):
+    def __init__(self, wilor: Wilor, detect_every: int = 3, max_hands: int = 2, only: str = "any"):
         from concurrent.futures import ThreadPoolExecutor
         self.wilor, self.detect_every = wilor, max(1, detect_every)
+        self.max_hands = max(1, min(2, max_hands))
+        # Which hands may be tracked: is_right values.
+        self.allowed = {"any": {False, True}, "left": {False}, "right": {True}}[only]
         self.tracks: dict[bool, np.ndarray] = {}  # is_right -> box
         self.candidates: dict[bool, tuple[np.ndarray, float, int]] = {}  # is_right -> box, conf, runs
         self.count = 0
@@ -403,13 +406,16 @@ class HandTracker:
         counted up as a candidate; returns those now confirmed."""
         taken = [keypoint_box(r["kp2d"]) for r in results]
         labels = {r["is_right"] for r in results}
+        if len(results) >= self.max_hands:
+            self.candidates = {}
+            return []
         fresh = [d for d in detections if d[2] >= NEW_HAND_CONF and d[1] not in labels
-                 and all(iou(d[0], box) < OVERLAP_IOU for box in taken)]
+                 and d[1] in self.allowed and all(iou(d[0], box) < OVERLAP_IOU for box in taken)]
         candidates, confirmed = {}, []
         for box, right, conf in one_per_hand(fresh):
             previous = self.candidates.get(right)
             runs = previous[2] + 1 if previous is not None and iou(previous[0], box) > CONFIRM_IOU else 1
-            if runs >= CONFIRM_RUNS:
+            if runs >= CONFIRM_RUNS and len(results) + len(confirmed) < self.max_hands:
                 confirmed.append((box, right, conf))
             else:
                 candidates[right] = (box, conf, runs)
@@ -583,6 +589,8 @@ def parse_args(argv=None):
     parser.add_argument("--host", default="127.0.0.1", help="Godot UDP host")
     parser.add_argument("--port", type=int, default=5005, help="Godot UDP port")
     parser.add_argument("--no-preview", action="store_true", help="no preview window")
+    parser.add_argument("--rotate-180", action="store_true",
+                        help="turn the camera image upside down before tracking (camera mounted the other way round)")
     parser.add_argument("--control-port", type=int, default=None,
                         help="UDP port for commands from Godot (default: --port + 1)")
     parser.add_argument("--device", default="auto",
@@ -596,6 +604,10 @@ def parse_args(argv=None):
     parser.add_argument("--detect-every", type=int, default=3,
                         help="run the hand detector every N frames (default: 3)")
     parser.add_argument("--detect-size", type=int, default=640, help="detector input size (default: 640)")
+    parser.add_argument("--max-hands", type=int, choices=(1, 2), default=2,
+                        help="track at most this many hands (1 is faster; default: 2)")
+    parser.add_argument("--only-hand", choices=("any", "left", "right"), default="any",
+                        help="track only this hand (default: any)")
     parser.add_argument("--dump", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--frames", type=Path, help=argparse.SUPPRESS)  # --video: only these frame_idx
     return parser.parse_args(argv)
@@ -615,7 +627,7 @@ def main(argv=None) -> int:
                       coreml=not args.no_coreml)
     print(f"WiLoR: ViT on {wilor.backend if wilor.backend != 'torch' else wilor.device}, "
           f"rest on {wilor.device}, detector on {wilor.det_device}.", file=sys.stderr)
-    tracker = HandTracker(wilor, args.detect_every)
+    tracker = HandTracker(wilor, args.detect_every, args.max_hands, args.only_hand)
     maker = PacketMaker(args.view)
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     dump = args.dump.open("w", encoding="utf-8") if args.dump else None
@@ -665,6 +677,8 @@ def main(argv=None) -> int:
                 if wanted is not None and frame_idx not in wanted:
                     continue
                 timestamp_ms = frame_idx * 1000.0 / video_fps
+            if args.rotate_180:
+                frame = cv2.rotate(frame, cv2.ROTATE_180)
             if reset.is_set():
                 reset.clear()
                 maker.reset_depth()
