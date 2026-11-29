@@ -15,12 +15,8 @@ review
 # macOS specific ignores
 .DS_Store
 
-# Your measured hand (python/udp_sender.py saves it)
-python/hand_profile.json
-python/hand_profile.json.tmp
+# Hand Tracking plugin: per-user environments, weights, MANO file, settings,
+# logs and your measured hand. The Install button in the dock recreates it.
+addons/hand_tracking/runtime/*
+!addons/hand_tracking/runtime/.gdignore
 
-# WiLoR
-wilor/WiLoR/
-tracking/MANO_RIGHT.pkl
-tracking/MANO_LEFT.pkl
-wilor/out/

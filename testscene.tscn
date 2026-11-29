@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://vigpx8kpio6v" path="res://models/hands/hand_right.glb" id="2_44gc5"]
 [ext_resource type="Script" uid="uid://b2yia1tk4q68g" path="res://models/hands/ManoHand.gd" id="3_612pj"]
 [ext_resource type="PackedScene" uid="uid://g1mmgfckdscr" path="res://models/hands/hand_left.glb" id="4_asog6"]
+[ext_resource type="Script" path="res://addons/hand_tracking/hand_tracker.gd" id="5_htrk"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_qkb5o"]
 
@@ -61,8 +62,12 @@ transform = Transform3D(1, 0, 0, 0, 0.8290376, 0.5591929, 0, -0.5591929, 0.82903
 current = true
 fov = 40.0
 
-[node name="UDPReceiver" type="Node" parent="." unique_id=325455521]
+[node name="HandTracker" type="Node" parent="." unique_id=1873301112]
+script = ExtResource("5_htrk")
+
+[node name="UDPReceiver" type="Node" parent="." unique_id=325455521 node_paths=PackedStringArray("hand_tracker")]
 script = ExtResource("1_jotil")
+hand_tracker = NodePath("../HandTracker")
 
 [node name="MANO_RIGHT" parent="." unique_id=226908360 node_paths=PackedStringArray("skeleton") instance=ExtResource("2_44gc5")]
 transform = Transform3D(0, 0, -5, 0, 5, 0, 5, 0, 0, 0.81898713, 6.2961483, 8.376568)

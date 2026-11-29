@@ -1,4 +1,4 @@
-"""Synthetic checks for python/hand_fit.py: a hand posed with known joint
+"""Synthetic checks for hand_fit.py: a hand posed with known joint
 angles, seen by a camera from several angles, must be fitted back."""
 import math
 from pathlib import Path
@@ -7,7 +7,7 @@ import unittest
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hand_fit import FINGERS, HandFitter, palm_frame, rotation_matrix  # noqa: E402
 
 

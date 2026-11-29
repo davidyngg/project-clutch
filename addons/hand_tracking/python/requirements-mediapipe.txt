@@ -1,5 +1,6 @@
+# Python 3.11 environment for udp_sender.py and hand_tracking.py (installed by the Hand Tracking dock).
 mediapipe==1.1.1
 # MediaPipe uses the contrib distribution; do not install a second cv2 package.
 opencv-contrib-python==5.0.0.93
-# Hand model fitting (python/hand_fit.py).
+# Hand model fitting (hand_fit.py).
 scipy>=1.11

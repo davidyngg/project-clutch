@@ -1,6 +1,6 @@
 """Stream MediaPipe hand tracking to Godot over UDP.
 
-Runs tracking/hand_tracking.py as a subprocess (or replays frames it
+Runs hand_tracking.py as a subprocess (or replays frames it
 recorded), reads its JSONL frames and sends one packet per frame to
 scripts/udp_receiver.gd:
 
@@ -19,11 +19,11 @@ How the points are made (--fit):
       which keeps rotation steady. Once your palm's shape is known, the image
       fine-tunes that rotation by up to 15 degrees (--palm-refine; 0 turns
       it off). The fingers are then fitted to the camera image with a
-      jointed hand (python/hand_fit.py: real joint limits, hinge
+      jointed hand (hand_fit.py: real joint limits, hinge
       joints, a thumb that curls in one plane), MediaPipe's depth guiding them
       toward or away from the camera.
   direct: MediaPipe's 3D hand as it is (the original version's points).
-  model: palm and fingers both fitted to the image (python/hand_fit.py).
+  model: palm and fingers both fitted to the image (hand_fit.py).
 The points are then smoothed with a One Euro filter.
 
 --view says where the camera is. "overhead" (default) looks down at the desk
@@ -34,7 +34,7 @@ the screen does. "front" faces the user like a normal webcam.
 tools/extract_clip.py) at their original speed instead of using a camera.
 
 Your hand's measured proportions (palm shape, bone lengths) are saved to
-python/hand_profile.json and loaded at the next start, so the hand is right
+runtime/hand_profile.json and loaded at the next start, so the hand is right
 from the first frame. Laying the hand flat or pressing K re-measures it;
 --no-hand-profile starts from the default hand and saves nothing. Replays
 neither load nor save it unless --hand-profile is given.
@@ -57,14 +57,19 @@ import time
 import numpy as np
 
 if __package__:
+    from .control import control_port
     from .hand_fit import HandFitter, palm_frame
 else:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from control import control_port
     from hand_fit import HandFitter, palm_frame
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-HAND_TRACKING = PROJECT_ROOT / "tracking" / "hand_tracking.py"
-HAND_PROFILE = Path(__file__).resolve().parent / "hand_profile.json"
+HAND_TRACKING = Path(__file__).resolve().parent / "hand_tracking.py"
+# Per-user files (environments, weights, your hand) live in the addon's
+# runtime/ folder, which is not committed. HAND_TRACKING_RUNTIME overrides it.
+RUNTIME_DIR = Path(os.environ.get("HAND_TRACKING_RUNTIME")
+                   or Path(__file__).resolve().parent.parent / "runtime")
+HAND_PROFILE = RUNTIME_DIR / "hand_profile.json"
 PROFILE_SAVE_S = 2.0   # save a changed hand profile at most this often
 
 # Image offset from the centre (0..1 units) and depth change ratio (fraction
@@ -488,7 +493,8 @@ def main(argv=None) -> int:
         lines = _replay_lines(args.replay, args.loop)
     else:
         process = subprocess.Popen(
-            [sys.executable, str(HAND_TRACKING), "--camera", args.camera, *tracking_args],
+            [sys.executable, str(HAND_TRACKING), "--camera", args.camera,
+             "--control-port", str(control_port(args.port)), *tracking_args],
             stdout=subprocess.PIPE, text=True, bufsize=1,
         )
         lines = process.stdout

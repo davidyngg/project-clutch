@@ -2,17 +2,17 @@
 
 WiLoR (https://github.com/rolpotamias/WiLoR) finds hands with a YOLO
 detector and fits a full 3D MANO hand to each one. This script sends the
-same packets as python/udp_sender.py, so Godot needs no changes:
+same packets as udp_sender.py, so Godot needs no changes:
 
     {"hands": [{"handedness": "Left" | "Right",   # the user's own hand
                 "position": [right, up, forward],
                 "points": [[right, up, forward] * 21]}]}
 
-Run it with the WiLoR environment (see tracking/README.md):
+Run it with the WiLoR environment (see TRACKING.md; the Godot dock runs it for you):
 
-    wilor/.venv/bin/python python/wilor_sender.py
+    addons/hand_tracking/runtime/wilor-venv/bin/python addons/hand_tracking/python/wilor_sender.py
 
---camera picks the camera like tracking/hand_tracking.py (auto prefers the
+--camera picks the camera like hand_tracking.py (auto prefers the
 iPhone), --video PATH runs on a file instead, --view says where the camera
 is (overhead or front, as in udp_sender.py). In the preview, K resets the
 depth baseline (hold your hands at their resting height) and Q or Esc quits.
@@ -39,20 +39,21 @@ import types
 import cv2
 import numpy as np
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-WILOR_DIR = PROJECT_ROOT / "wilor" / "WiLoR"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(PROJECT_ROOT / "tracking"))
 
 from udp_sender import HandSmoother, VIEWS, IMAGE_SCALE_X, IMAGE_SCALE_Y, DEPTH_SCALE  # noqa: E402
 from camera_selection import resolve_camera  # noqa: E402
+from udp_sender import RUNTIME_DIR  # noqa: E402
+from control import control_port, listen  # noqa: E402
+
+WILOR_DIR = RUNTIME_DIR / "WiLoR"
 
 WINDOW_TITLE = "WiLoR hands - K: reset depth | Q: quit"
 PREVIEW_WIDTH = 960
 BASELINE_FRAMES = 30          # depth baseline: median over this many frames
 RESCALE_FACTOR = 2.0          # WiLoR demo's box padding
 TRACK_PAD = 1.24              # keypoint box -> detector-like box (measured median)
-# Detector confidence (tracking/test_movements.mov: real hands 0.72-0.92, false
+# Detector confidence (tools/test_movements.mov: real hands 0.72-0.92, false
 # ones with no hand in view up to 0.39, a hand's second, wrong-label box up
 # to 0.76, always on top of the real one). A tracked hand stays while the
 # detector keeps finding it with DETECT_CONF; a new hand needs NEW_HAND_CONF
@@ -96,7 +97,7 @@ COREML_DIR = WILOR_DIR / "coreml"
 def coreml_backbone(backbone, skip_blocks: bool):
     """WiLoR's ViT transformer blocks as a Core ML model on the Neural Engine
     (about 1.5x the speed of torch on the GPU). They are converted once, on
-    first use, and saved in wilor/WiLoR/coreml/. The patch embedding and the
+    first use, and saved in runtime/WiLoR/coreml/. The patch embedding and the
     output layers stay in torch (with the embedding in the same Core ML
     model, the Neural Engine's result is wrong). Returns a torch module with
     the ViT's interface, or None if Core ML is unavailable."""
@@ -582,6 +583,8 @@ def parse_args(argv=None):
     parser.add_argument("--host", default="127.0.0.1", help="Godot UDP host")
     parser.add_argument("--port", type=int, default=5005, help="Godot UDP port")
     parser.add_argument("--no-preview", action="store_true", help="no preview window")
+    parser.add_argument("--control-port", type=int, default=None,
+                        help="UDP port for commands from Godot (default: --port + 1)")
     parser.add_argument("--device", default="auto",
                         help="torch device for WiLoR outside the Neural Engine: auto, mps or cpu")
     parser.add_argument("--no-coreml", action="store_true",
@@ -640,6 +643,7 @@ def main(argv=None) -> int:
 
     busy = []  # processing time of frames with hands
     stop, reset = threading.Event(), threading.Event()
+    listen(args.control_port or control_port(args.port), lambda command: reset.set())
     shown = {"seq": 0, "view": None}  # newest result for the preview
 
     def track():

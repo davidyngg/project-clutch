@@ -234,6 +234,8 @@ def parse_args(argv=None):
                         help="coordinate units shown in the preview (press C to cycle)")
     parser.add_argument("--output", type=Path, help="write JSONL to a NEW file instead of stdout")
     parser.add_argument("--max-frames", type=positive_int, help="stop after this many webcam frames")
+    parser.add_argument("--control-port", type=int, default=None,
+                        help="also take commands from Godot on this UDP port (see control.py)")
     parser.add_argument("--calibrate", action="store_true",
                         help="start baseline calibration after a 3-second countdown (also works with --no-preview)")
     args = parser.parse_args(argv)
@@ -245,7 +247,7 @@ def parse_args(argv=None):
 def run(args) -> None:
     if not args.model.is_file():
         raise FileNotFoundError(
-            f"Model not found: {args.model}. Run tracking/download_model.py first."
+            f"Model not found: {args.model}. Run download_model.py first (or Install in the Hand Tracking dock)."
         )
     options = vision.HandLandmarkerOptions(
         base_options=python.BaseOptions(model_asset_path=str(args.model)),
@@ -300,6 +302,16 @@ def run(args) -> None:
         calibration = RelativeDepthCalibration()
         if args.calibrate:
             actions.append("calibrate")
+        if args.control_port and not args.image:
+            from control import listen
+
+            def on_command(command):
+                if command == "reset_depth":
+                    print("Depth calibration requested from Godot: hold your hands in their resting pose.",
+                          file=sys.stderr)
+                    actions.append("calibrate")
+
+            listen(args.control_port, on_command)
         while True:
             frame_start_ns = time.perf_counter_ns()
             if args.image:

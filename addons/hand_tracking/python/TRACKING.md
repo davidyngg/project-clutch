@@ -6,25 +6,23 @@ after dependencies and the model have been downloaded.
 
 ## Setup
 
-From the project root, using Python 3.11 (the version tested on this machine):
+Press **Install MediaPipe** in Godot's Hand Tracking dock (see
+`addons/hand_tracking/README.md`). It creates the Python 3.11 environment in
+`addons/hand_tracking/runtime/mediapipe-venv` with `requirements-mediapipe.txt`.
+To do the same from a terminal, from the project root:
 
 ```sh
-python3.11 -m venv tracking/.venv
-tracking/.venv/bin/python -m pip install -r tracking/requirements.txt
-tracking/.venv/bin/python tracking/download_model.py
+uv run --no-project --python 3.11 addons/hand_tracking/python/setup_env.py mediapipe
 ```
 
-On Windows, use `py -3.11` to create the environment and
-`tracking\.venv\Scripts\python.exe` for the remaining commands.
-The model downloader validates the bundle before saving it and reuses an
-existing model. Remove the model file and rerun the downloader if it is damaged.
-The environment and downloaded model are excluded from Git. `.gdignore` keeps
-Godot from importing this Python tools folder.
+The commands below are run from the project root. `$MP` stands for
+`addons/hand_tracking/runtime/mediapipe-venv/bin/python` and `$HT` for
+`addons/hand_tracking/python`.
 
 ## Run
 
 ```sh
-tracking/.venv/bin/python tracking/hand_tracking.py
+$MP $HT/hand_tracking.py
 ```
 
 The preview shows the skeleton and landmark indices, with a live coordinate
@@ -75,21 +73,21 @@ than zero. Image-size or mirror changes clear the baselines automatically.
 To start calibration automatically, including without a preview:
 
 ```sh
-tracking/.venv/bin/python tracking/hand_tracking.py --calibrate
-tracking/.venv/bin/python tracking/hand_tracking.py --calibrate --no-preview
+$MP $HT/hand_tracking.py --calibrate
+$MP $HT/hand_tracking.py --calibrate --no-preview
 ```
 
 Calibration requires a live camera; it is disabled for `--image`.
 
 ## Drive the Godot hands
 
-`python/udp_sender.py` runs this tracker and streams each detected hand to
+`udp_sender.py` runs this tracker and streams each detected hand to
 `scripts/udp_receiver.gd` over UDP (127.0.0.1:5005), which moves, rotates and
 poses the matching MANO hand in `testscene.tscn`. Start the scene in Godot,
 then from the project root:
 
 ```sh
-tracking/.venv/bin/python python/udp_sender.py --calibrate
+$MP $HT/udp_sender.py --calibrate
 ```
 
 The scene is a first-person view of the hands. By default the camera is
@@ -109,7 +107,7 @@ How the hands are posed:
   lines up with the image landmarks, changing by at most 3 degrees per frame
   so it can't snap. `--palm-refine 0` turns this off (MediaPipe's rotation
   as is); `--palm-refine 10` allows at most 10 degrees.
-- The fingers and thumb are then fitted by `python/hand_fit.py`: a jointed
+- The fingers and thumb are then fitted by `hand_fit.py`: a jointed
   hand (knuckles that bend and spread; middle and end joints that are
   hinges; a thumb that curls in one plane; real joint ranges) placed onto
   MediaPipe's image landmarks, which are accurate in x and y. MediaPipe's
@@ -130,7 +128,7 @@ How the hands are posed:
   (a tilted bone only ever looks shorter). Pressing K (calibrate) in the
   tracker captures them at once, and also sets the tracker's baseline for
   raising the hand toward the camera. They are saved to
-  `python/hand_profile.json` and loaded at the next start, so the hand has
+  `runtime/hand_profile.json` and loaded at the next start, so the hand has
   your proportions from the first frame; laying it flat or K still
   re-measures it. `--no-hand-profile` starts from the default hand instead
   (do this, or press K, when someone else uses the tracker). Replays leave
@@ -149,7 +147,7 @@ How the hands are posed:
 To test without a camera, replay recorded frames at their original speed:
 
 ```sh
-tracking/.venv/bin/python python/udp_sender.py --replay tools/test_movements.jsonl --loop
+$MP $HT/udp_sender.py --replay tools/test_movements.jsonl --loop
 ```
 
 Record your own with `--record session.jsonl`, or make frames from a video
@@ -190,16 +188,16 @@ System Settings → Privacy & Security → Camera.
 
 ```sh
 # Save coordinates to a new file (existing files are never overwritten).
-tracking/.venv/bin/python tracking/hand_tracking.py --output tracking/coordinates.jsonl
+$MP $HT/hand_tracking.py --output coordinates.jsonl
 
 # Mirror the input and its coordinates, or select another camera.
-tracking/.venv/bin/python tracking/hand_tracking.py --mirror --camera 1
+$MP $HT/hand_tracking.py --mirror --camera 1
 
 # Process a still image without opening a window.
-tracking/.venv/bin/python tracking/hand_tracking.py --image /path/to/hand.jpg --no-preview
+$MP $HT/hand_tracking.py --image /path/to/hand.jpg --no-preview
 
 # Capture a limited number of frames without a preview.
-tracking/.venv/bin/python tracking/hand_tracking.py --no-preview --max-frames 100
+$MP $HT/hand_tracking.py --no-preview --max-frames 100
 ```
 
 Use `--num-hands N` to change the detection limit and `--model PATH` to use a
@@ -264,11 +262,11 @@ rather than landmark positions.
 
 [WiLoR](https://github.com/rolpotamias/WiLoR) is an alternative to MediaPipe:
 a YOLO hand detector plus a large ViT that fits a full 3D MANO hand to each
-hand it finds. `python/wilor_sender.py` sends the same UDP packets as
-`python/udp_sender.py`, so Godot needs no changes. With Godot running:
+hand it finds. `wilor_sender.py` sends the same UDP packets as
+`udp_sender.py`, so Godot needs no changes. With Godot running:
 
 ```sh
-wilor/.venv/bin/python python/wilor_sender.py
+addons/hand_tracking/runtime/wilor-venv/bin/python $HT/wilor_sender.py
 ```
 
 It takes the same `--camera` (auto prefers the iPhone) and `--view`
@@ -280,32 +278,26 @@ later starts take about 15 seconds. On an M4 Pro it tracks one hand at about
 18 fps and two hands at about 10 fps (`--fast` is about 10% faster and
 slightly less accurate).
 
-Setup on a new machine (about 4.5 GB), from the project folder:
+Setup: press **Install WiLoR** in the Hand Tracking dock (about 4.5 GB), or
+`uv run --no-project --python 3.11 addons/hand_tracking/python/setup_env.py wilor`.
+It downloads the WiLoR code and weights into `addons/hand_tracking/runtime/WiLoR`
+and creates `runtime/wilor-venv` (Python 3.10) from `requirements-wilor.txt`.
+`MANO_RIGHT.pkl` must be downloaded by hand from https://mano.is.tue.mpg.de
+(free sign-up, "Models & Code"); the dock's **Choose MANO file...** button (or
+`setup_env.py wilor --mano mano_v1_2.zip`) copies it into place.
 
-```sh
-git clone https://github.com/rolpotamias/WiLoR.git wilor/WiLoR
-python3.10 -m venv wilor/.venv   # or: uv venv -p 3.10 wilor/.venv
-wilor/.venv/bin/pip install -r wilor/requirements.txt
-curl -L -o wilor/WiLoR/pretrained_models/detector.pt https://huggingface.co/spaces/rolpotamias/WiLoR/resolve/main/pretrained_models/detector.pt
-curl -L -o wilor/WiLoR/pretrained_models/wilor_final.ckpt https://huggingface.co/spaces/rolpotamias/WiLoR/resolve/main/pretrained_models/wilor_final.ckpt
-cp tracking/MANO_RIGHT.pkl wilor/WiLoR/mano_data/
-```
-
-`MANO_RIGHT.pkl` comes from https://mano.is.tue.mpg.de (free sign-up).
-
-Everything it needs lives in `wilor/` (not committed: the code, its 2.6 GB of
-weights, a Python 3.10 environment and a copy of `MANO_RIGHT.pkl`).
+Everything it needs lives in `addons/hand_tracking/runtime/` (not committed).
 WiLoR's code and weights are licensed CC BY-NC-ND 4.0 (non-commercial use
 only), its hand detector uses Ultralytics (AGPL-3.0) and MANO has its own
 non-commercial license, so none of it may be
-committed or shipped with the project. To remove it, delete the `wilor/`
-folder and `python/wilor_sender.py`.
+committed or shipped with the project. To remove it, delete
+`runtime/WiLoR` and `runtime/wilor-venv`.
 
 ## Verification
 
 ```sh
-tracking/.venv/bin/python -m unittest discover -s tracking -v
-tracking/.venv/bin/python -m pip check
+$MP -m unittest discover -s $HT -v
+$MP -m pip check
 ```
 
 Tests cover coordinate conversion, left/right association, empty detections,

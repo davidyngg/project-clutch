@@ -1,4 +1,5 @@
-"""Run with: tracking/.venv/bin/python -m unittest discover -s tracking -v"""
+"""Run from the project root with:
+addons/hand_tracking/runtime/mediapipe-venv/bin/python -m unittest discover -s addons/hand_tracking/python -v"""
 
 import json
 from contextlib import ExitStack, redirect_stderr, redirect_stdout

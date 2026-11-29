@@ -1,5 +1,7 @@
 extends Node
-## Receives hand packets from python/udp_sender.py and drives the MANO hands.
+## Drives the MANO hands from the tracked hands: from a HandTracker node
+## (addons/hand_tracking) when hand_tracker is set, otherwise by listening
+## for the tracker's UDP packets itself.
 ## Each packet: {"hands": [{"handedness", "position", "points"}]}.
 ## Position and the 21 hand points arrive egocentric ([right, up, forward]
 ## from the user's point of view) and are mapped onto the camera's level
@@ -7,17 +9,37 @@ extends Node
 ## model turns its palm to match the tracked palm and aims its fingers along
 ## the tracked finger segments (see ManoHand.gd).
 ## Press O to recenter: each hand's current pose becomes its resting pose.
+## With fit_camera on, the camera moves (keeping its angle) so the whole area
+## the real camera sees fits on screen and the hands can't leave the view.
 
 const PORT = 5005
 ## Smooth hand movement; higher follows the tracker more tightly.
 const SMOOTH_SPEED = 20.0
 ## Godot units per sender unit.
 const POSITION_SCALE = 1.0
+## Sender units the real camera's image spans, from the image centre to its
+## edges (IMAGE_SCALE_X / 2 and IMAGE_SCALE_Y / 2 in udp_sender.py).
+const IMAGE_HALF_WIDTH = 4.0
+const IMAGE_HALF_HEIGHT = 3.0
+const TrackerPaths = preload("res://addons/hand_tracking/tracker_paths.gd")
 
 @export var left_hand_path: NodePath = ^"../MANO_LEFT"
 @export var right_hand_path: NodePath = ^"../MANO_RIGHT"
 ## Enable if each model follows your other hand.
 @export var swap_handedness := false
+## A HandTracker to take the hands from (it also starts and stops the tracker).
+@export var hand_tracker: Node
+
+@export_group("Camera fit")
+## Move the camera so the real camera's whole view fits on screen.
+@export var fit_camera := true
+## Extra room around the tracked area, in Godot units (about a hand's length).
+@export var fit_margin := 1.0
+## How far the hands may move toward or away from the real camera (depth),
+## in Godot units, kept in view as well.
+@export var fit_depth_range := 1.5
+## Must match the tracker's camera view. "From dock" uses the Hand Tracking dock's.
+@export_enum("From dock", "overhead", "front") var camera_view: String = "From dock"
 
 var udp := PacketPeerUDP.new()
 var _hands := {}
@@ -60,6 +82,14 @@ func _ready() -> void:
 		_hands[label] = HandState.new(hand)
 		print("Controlling ", label, " hand: ", hand.name)
 
+	if fit_camera and _camera:
+		fit_camera_to_tracking()
+		get_viewport().size_changed.connect(fit_camera_to_tracking)
+
+	if hand_tracker:
+		hand_tracker.packet_received.connect(_on_hands)
+		print("Taking hands from ", hand_tracker.name)
+		return
 	var error = udp.bind(PORT)
 	if error == OK:
 		print("Godot UDP receiver listening on port ", PORT)
@@ -77,17 +107,71 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	while udp.get_available_packet_count() > 0:
 		var data = JSON.parse_string(udp.get_packet().get_string_from_utf8())
-		if typeof(data) != TYPE_DICTIONARY or not (data.get("hands") is Array):
-			continue
-		var view := _view_basis()
-		for hand_data in data["hands"]:
-			if hand_data is Dictionary:
-				_apply_hand(hand_data, view)
+		if typeof(data) == TYPE_DICTIONARY and data.get("hands") is Array:
+			_on_hands(data["hands"])
 
 	var weight = 1.0 - exp(-SMOOTH_SPEED * delta)
 	for state in _hands.values():
 		state.node.position = state.node.position.lerp(state.target_position, weight)
 		state.node.quaternion = state.node.quaternion.slerp(state.target_rotation, weight)
+
+
+## The corners of the space the hands can reach: the real camera's image
+## mapped around each hand's resting position, plus the depth range.
+func tracking_corners() -> PackedVector3Array:
+	var view_name := camera_view
+	if view_name == "From dock":
+		view_name = str(TrackerPaths.load_settings().get("view", "overhead"))
+	var view := _view_basis()
+	var corners := PackedVector3Array()
+	for state in _hands.values():
+		var parent := (state.node as Node3D).get_parent_node_3d()
+		var to_global := parent.global_transform if parent else Transform3D.IDENTITY
+		var rest: Vector3 = to_global * state.starting_position
+		for sx in [-1.0, 1.0]:
+			for sy in [-1.0, 1.0]:
+				for depth in [-0.5 * fit_depth_range, fit_depth_range]:
+					var right: float = sx * (IMAGE_HALF_WIDTH + fit_margin)
+					var across: float = sy * (IMAGE_HALF_HEIGHT + fit_margin)
+					# [right, up, forward] as the sender maps the image (see VIEWS in udp_sender.py).
+					var user := [right, depth, across] if view_name == "overhead" else [right, across, -depth]
+					corners.append(rest + _to_world(view, user) * POSITION_SCALE)
+	return corners
+
+
+## Moves the camera along its view direction, keeping its angle, until all
+## tracking corners are on screen, centred on them.
+func fit_camera_to_tracking() -> void:
+	var corners := tracking_corners()
+	if corners.is_empty() or _camera == null:
+		return
+	var center := Vector3.ZERO
+	for c in corners:
+		center += c
+	center /= corners.size()
+	var basis := _camera.global_basis.orthonormalized()
+	var size := get_viewport().get_visible_rect().size
+	var aspect := size.x / maxf(size.y, 1.0)
+	var tan_v := tan(deg_to_rad(_camera.fov) * 0.5)
+	var tan_h := tan_v * aspect
+	if _camera.keep_aspect == Camera3D.KEEP_WIDTH:
+		tan_h = tan_v
+		tan_v = tan_h / aspect
+	var distance := 0.0
+	for c in corners:
+		var q := c - center
+		var ahead := q.dot(-basis.z)  # farther from the camera than the centre
+		distance = maxf(distance, absf(q.dot(basis.x)) / tan_h - ahead)
+		distance = maxf(distance, absf(q.dot(basis.y)) / tan_v - ahead)
+	_camera.global_position = center + basis.z * distance
+	_camera.far = maxf(_camera.far, distance * 3.0)
+
+
+func _on_hands(hands: Array) -> void:
+	var view := _view_basis()
+	for hand_data in hands:
+		if hand_data is Dictionary:
+			_apply_hand(hand_data, view)
 
 
 ## Columns: the camera's level right, world up and level forward.

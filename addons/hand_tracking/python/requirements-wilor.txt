@@ -1,4 +1,4 @@
-# Python 3.10 environment for python/wilor_sender.py (see tracking/README.md).
+# Python 3.10 environment for wilor_sender.py (installed by the Hand Tracking dock).
 # Versions as tested on macOS (Apple Silicon).
 torch==2.14.1
 torchvision==0.29.2
@@ -9,7 +9,8 @@ opencv-python==4.11.0.86
 pytorch-lightning==2.6.6
 scikit-image==0.25.2
 smplx==0.1.28
-chumpy @ git+https://github.com/mattloper/chumpy
+# A zip URL so no git install is needed.
+chumpy @ https://github.com/mattloper/chumpy/archive/refs/heads/master.zip
 timm==1.0.31
 einops==0.8.2
 yacs==0.1.8
