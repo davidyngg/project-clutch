@@ -3,11 +3,12 @@ extends Node
 @export var fingers: Array[String] = [
 	"index", "middle", "ring", "pinky", "thumb"
 ]
-
+@export var ignore_grabbable_collisions := false
 # Finger collider settings
 @export var thickness := 0.10
 @export var tip_length_ratio := 0.8
-
+# Allows detection of objects slightly outside the collider.
+@export var contact_margin := 0.02
 # Palm collider settings
 @export var palm_width_scale := 1.15
 @export var palm_length_scale := 0.95
@@ -19,7 +20,8 @@ var colliders: Array[Dictionary] = []
 var palm_body: AnimatableBody3D
 var palm_local := Transform3D.IDENTITY
 var palm_wrist_id := -1
-
+# Stores which fingers are touching each object.
+var contacts := {}
 
 # INITIALIZATION
 
@@ -46,7 +48,8 @@ func _ready() -> void:
 	print("Finger colliders created: ", colliders.size())
 
 	create_palm_collider()
-
+	if ignore_grabbable_collisions:
+		ignore_grabbable_objects()
 
 func rest_position(id: int) -> Vector3:
 	return (
@@ -122,7 +125,8 @@ func create_collider(
 	colliders.append({
 		"body": body,
 		"bone_id": id,
-		"endpoint": endpoint
+		"endpoint": endpoint,
+		"finger": finger
 	})
 
 	update_collider(colliders.back())
@@ -246,9 +250,67 @@ func update_palm_collider() -> void:
 
 
 # UPDATE ALL COLLIDERS
-
 func _physics_process(_delta: float) -> void:
+	# Remove contact information from the previous physics frame.
+	contacts.clear()
+
+	# Update each finger collider and check for contact.
 	for collider in colliders:
 		update_collider(collider)
+		check_contact(collider["body"], collider["finger"])
 
+	# Update and check the palm collider.
 	update_palm_collider()
+
+	if palm_body != null:
+		check_contact(palm_body, "palm")
+
+func check_contact(body: AnimatableBody3D, finger: String) -> void:
+	# Get the existing collision shape.
+	var collision := body.get_child(0) as CollisionShape3D
+
+	# Define the shape and location we want to check.
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = collision.shape
+	query.transform = collision.global_transform
+	query.margin = contact_margin
+	query.collision_mask = 1
+
+	# Search for overlapping physics objects.
+	var space := skeleton.get_world_3d().direct_space_state
+	var results := space.intersect_shape(query)
+
+	for result in results:
+		var object = result["collider"]
+
+		# Only detect objects that can be grabbed.
+		if not object is RigidBody3D:
+			continue
+
+		if not object.is_in_group("grabbable"):
+			continue
+
+		# Create a contact list for this object.
+		if not contacts.has(object):
+			contacts[object] = []
+
+		# Prevent counting the same finger multiple times.
+		if not finger in contacts[object]:
+			contacts[object].append(finger)
+func ignore_grabbable_objects() -> void:
+	for node in get_tree().get_nodes_in_group("grabbable"):
+		var object := node as RigidBody3D
+
+		if object == null:
+			continue
+
+		# Prevent fingers from pushing the object.
+		for collider in colliders:
+			var body: AnimatableBody3D = collider["body"]
+			body.add_collision_exception_with(object)
+			object.add_collision_exception_with(body)
+
+		# Prevent the palm from pushing the object.
+		if palm_body != null:
+			palm_body.add_collision_exception_with(object)
+			object.add_collision_exception_with(palm_body)

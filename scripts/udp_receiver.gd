@@ -1,5 +1,7 @@
 extends Node
 signal pinch_updated(hand_label: String, distance: float)
+signal curl_updated(hand_label: String, curls: Dictionary)
+signal grasp_updated(hand_label: String, is_grasping: bool)
 
 ## Receives hand packets from python/udp_sender.py and drives the MANO hands.
 ## Each packet: {"hands": [{"handedness", "position", "orientation", "landmarks"}]}.
@@ -19,7 +21,7 @@ const POSITION_SCALE = 1.0
 ## Enable if each model follows your other hand.
 @export var swap_handedness := false
 @export var base_depth: float = 4.694
-@export var depth_scale: float = 4.694
+@export var depth_scale: float = 1
 
 
 
@@ -138,6 +140,18 @@ func _apply_hand(data: Dictionary, view: Basis) -> void:
 
 		state.node.set_landmarks(points)
 
+		# Calculate individual finger curls.
+		var curls := HandGesture.calculate_curls(points)
+
+		if not curls.is_empty():
+			curl_updated.emit(label, curls)
+
+			# Check whether all five fingers meet their grasp thresholds.
+			var is_grasping := HandGesture.detect_grasp(curls)
+
+			# Share the grasp state with other scripts.
+			grasp_updated.emit(label, is_grasping)
+
 		# GRABBING
 		var pinch_distance := points[4].distance_to(points[8])
 
@@ -173,6 +187,7 @@ func _apply_hand(data: Dictionary, view: Basis) -> void:
 			state.last_valid_depth = maxf(.5, base_depth + float(pos[2]) * depth_scale)
 		
 		var depth := state.last_valid_depth
+	
 
 		var world_wrist := _camera.project_position(
 			screen_point, depth

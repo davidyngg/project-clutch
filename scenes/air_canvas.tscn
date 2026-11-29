@@ -50,9 +50,10 @@ fov = 18.5
 
 [node name="UDPReceiver" type="Node" parent="." unique_id=325455521]
 script = ExtResource("2_g0p0r")
+depth_scale = 4.694
 
 [node name="MANO_RIGHT" parent="." unique_id=226908360 node_paths=PackedStringArray("skeleton") instance=ExtResource("3_nyobf")]
-transform = Transform3D(0, 0, -5, 0, 5, 0, 5, 0, 0, 0.81898713, 6.2961483, 8.376568)
+transform = Transform3D(-1.13649605e-07, 0, -2.6, 0, 2.6, 0, 2.6, 0, -1.13649605e-07, 0.81898713, 6.2961483, 8.376568)
 script = ExtResource("4_ll17y")
 skeleton = NodePath("MANO_RIGHT_Rig/Skeleton3D")
 finger_smoothing = 12.0

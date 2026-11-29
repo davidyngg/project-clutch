@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://jak40tuxc2g8" path="res://scenes/game_card.tscn" id="4_7x6e8"]
 [ext_resource type="PackedScene" uid="uid://buayb7rxc3nxi" path="res://testscene.tscn" id="5_7x6e8"]
 [ext_resource type="PackedScene" uid="uid://cpk8eqpmdo8er" path="res://scenes/air_canvas.tscn" id="5_kygqd"]
+[ext_resource type="PackedScene" uid="uid://dmd2yfjfjd1yf" path="res://scenes/build_lab.tscn" id="7_p4nnn"]
 [ext_resource type="Script" uid="uid://uvv83k4nkn3t" path="res://scripts/HandCursor.gd" id="7_pjnf7"]
 
 [node name="GameSelection" type="Control" unique_id=424453956 node_paths=PackedStringArray("game_cards", "start_button", "back_button")]
@@ -81,8 +82,9 @@ game_scene = ExtResource("5_7x6e8")
 
 [node name="GameCard3" parent="MainContainer/VBoxContainer/GameCards" unique_id=367132745 instance=ExtResource("4_7x6e8")]
 layout_mode = 2
-game_name = "Pending"
-description = "New experience"
+game_name = "Build Lab"
+description = "Grab, move and stack virtual objects using your hands."
+game_scene = ExtResource("7_p4nnn")
 
 [node name="Footer" type="HBoxContainer" parent="MainContainer/VBoxContainer" unique_id=786297331]
 layout_mode = 2
