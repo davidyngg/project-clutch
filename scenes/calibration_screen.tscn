@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://b1dwggl2i1kld" path="res://scripts/CameraPreview.gd" id="2_5spqi"]
 [ext_resource type="Material" uid="uid://cvdwduegrum0j" path="res://themes/neon_background.tres" id="2_s7ib5"]
 [ext_resource type="Shader" uid="uid://b37hkyfg5xa4" path="res://shaders/neon_background.gdshader" id="3_i48l0"]
+[ext_resource type="Shader" uid="uid://cfb6oxycnqlag" path="res://shaders/neon_border.gdshader" id="6_drcct"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_kkxlt"]
 shader = ExtResource("3_i48l0")
@@ -12,6 +13,18 @@ shader_parameter/glow_strength = 1.0
 shader_parameter/particle_strength = 0.6
 shader_parameter/cyan = Color(0, 0.9, 1, 1)
 shader_parameter/violet = Color(0.66, 0.25, 1, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_74s2i"]
+shader = ExtResource("6_drcct")
+shader_parameter/cyan = Color(0, 0.9, 1, 1)
+shader_parameter/violet = Color(0.66, 0.25, 1, 1)
+shader_parameter/rect_size = Vector2(584, 384)
+shader_parameter/glow_strength = 1.1050000524875
+shader_parameter/corner_cut = 16.0
+shader_parameter/brightness = 0.9
+shader_parameter/rounded_corners = true
+shader_parameter/corner_radius = 10.0
+shader_parameter/fill_opacity = 0.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_alqnc"]
 bg_color = Color(0.07058824, 0.05882353, 0.14509805, 1)
@@ -112,6 +125,20 @@ layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
 script = ExtResource("2_5spqi")
+
+[node name="NeonBorder" type="ColorRect" parent="MainContainer/HBoxContainer/LeftPanel/CameraPreview" unique_id=781093902]
+material = SubResource("ShaderMaterial_74s2i")
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -12.0
+offset_top = 11.0
+offset_right = 12.0
+offset_bottom = -11.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="InstructionLabel" type="Label" parent="MainContainer/HBoxContainer/LeftPanel" unique_id=463225100]
 layout_mode = 2

@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://jak40tuxc2g8" path="res://scenes/game_card.tscn" id="4_7x6e8"]
 [ext_resource type="PackedScene" uid="uid://buayb7rxc3nxi" path="res://testscene.tscn" id="5_7x6e8"]
 [ext_resource type="PackedScene" uid="uid://cpk8eqpmdo8er" path="res://scenes/air_canvas.tscn" id="5_kygqd"]
+[ext_resource type="Script" uid="uid://uvv83k4nkn3t" path="res://scripts/HandCursor.gd" id="7_pjnf7"]
 
 [node name="GameSelection" type="Control" unique_id=424453956 node_paths=PackedStringArray("game_cards", "start_button", "back_button")]
 layout_mode = 3
@@ -102,3 +103,9 @@ horizontal_alignment = 1
 custom_minimum_size = Vector2(240, 50)
 layout_mode = 2
 text = "Start Experience"
+
+[node name="HandCursor" type="Control" parent="." unique_id=452390268]
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0
+script = ExtResource("7_pjnf7")

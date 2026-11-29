@@ -7,6 +7,7 @@ extends Control
 
 var selected_scene: PackedScene
 var selection_group := ButtonGroup.new()
+var selected_card: Button
 
 
 func _ready() -> void:
@@ -23,6 +24,10 @@ func _ready() -> void:
 
 
 func _select_game(card: Button) -> void:
+	if selected_card == card and selected_scene != null:
+		_start_game()
+		return
+	selected_card = card
 	selected_scene = card.get("game_scene")
 	start_button.disabled = selected_scene == null
 
@@ -35,4 +40,4 @@ func _start_game() -> void:
 
 func _go_back() -> void:
 	if calibration_scene != null:
-		SceneTransition.change_to(selected_scene)
+		SceneTransition.change_to(calibration_scene)

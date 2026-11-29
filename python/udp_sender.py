@@ -144,7 +144,7 @@ def physical_handedness(label: str, mirrored: bool, view: str) -> str:
 
 
 def hand_packet(hand: dict, width: int, height: int, mirrored: bool = False,
-                view: str = "overhead", smooth=None) -> dict | None:
+                view: str = "overhead", smooth=None,) -> dict | None:
     """smooth, if given, filters the palm-relative landmarks: (array) -> array."""
     to_user = VIEWS[view]
     points = image_points(hand["landmarks"], width, height, mirrored)
@@ -157,6 +157,15 @@ def hand_packet(hand: dict, width: int, height: int, mirrored: bool = False,
     image_x = (1.0 - wrist["x"]) if mirrored else wrist["x"]
     depth_ratio = hand.get("calibrated_depth", {}).get("depth_change_ratio")
     position = [image_x, wrist["y"], depth_ratio] 
+
+    #get the index finger position (landmark 8) - used for cursor position in Godot
+    index_tip = hand["landmarks"][8]["normalized"]
+    #correct horizontal coordinated if campera is mirrored 
+    #following same aproach used for the writst
+    cursor_x = (1.0 - index_tip["x"]) if mirrored else index_tip["x"]
+    cursor_y = index_tip["y"]
+
+
     local = (points - points[0]) @ axes.T / palm_length
     if smooth is not None:
         local = smooth(local)
@@ -166,6 +175,7 @@ def hand_packet(hand: dict, width: int, height: int, mirrored: bool = False,
         "orientation": {key: [float(v) for v in to_user(axis)]
                         for key, axis in zip("xyz", axes)},
         "landmarks": [[round(float(v), 5) for v in point] for point in local],
+        "cursor_position": [float(cursor_x), float(cursor_y)]
     }
 
 

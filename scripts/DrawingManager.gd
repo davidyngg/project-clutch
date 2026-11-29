@@ -35,7 +35,6 @@ func _on_pinch_updated(hand_label: String, distance: float) -> void:
 	if not is_drawing and distance <= pinch_threshold:
 		is_drawing = true
 		start_stroke()
-		print("Drawing started")
 
 	elif is_drawing and distance >= release_threshold:
 		stop_stroke()
@@ -94,8 +93,6 @@ func start_stroke() -> void:
 func stop_stroke() -> void:
 	is_drawing = false
 	current_stroke = null
-
-	print("Drawing stopped")
 
 
 # CREATE CYLINDER SEGMENTS

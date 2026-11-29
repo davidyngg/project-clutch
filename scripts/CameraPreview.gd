@@ -7,8 +7,9 @@ var video_texture: ImageTexture
 
 
 func _ready() -> void:
-	flip_h = true
-	flip_v = true
+	flip_h = false
+	flip_v = false
+
 
 	if udp.bind(VIDEO_PORT, "127.0.0.1") != OK:
 		push_error("Could not bind camera preview port")
