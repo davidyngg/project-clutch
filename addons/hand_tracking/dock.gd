@@ -292,6 +292,19 @@ func _reload_settings_if_changed() -> void:
 		return
 	_settings_time = changed
 	settings = Paths.load_settings()
+	_sync_controls()
+
+
+## Make every control show the current settings.
+func _sync_controls() -> void:
+	_tracker_option.select(Paths.TRACKERS.find(settings["tracker"]))
+	for i in _camera_option.item_count:
+		if _camera_option.get_item_metadata(i) == settings["camera"]:
+			_camera_option.select(i)
+	_view_option.select(maxi(0, Paths.VIEWS.find(settings["view"])))
+	_preview_check.set_pressed_no_signal(settings["preview"])
+	_rotate_check.set_pressed_no_signal(settings["rotate_180"])
+	_port_spin.set_value_no_signal(settings["port"])
 	_move_spin.set_value_no_signal(settings["movement_sensitivity"])
 	_depth_spin.set_value_no_signal(settings["depth_sensitivity"])
 
