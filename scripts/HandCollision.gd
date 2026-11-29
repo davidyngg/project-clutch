@@ -1,14 +1,18 @@
 extends Node
 
-@export var fingers: Array[String] = [
-	"index", "middle", "ring", "pinky", "thumb"
-]
+# Fingers that will receive collision shapes.
+@export var fingers: Array[String] = ["index", "middle", "ring", "pinky", "thumb"]
+
+# Whether hand colliders should physically push grabbable objects
 @export var ignore_grabbable_collisions := false
+
 # Finger collider settings
 @export var thickness := 0.10
 @export var tip_length_ratio := 0.8
-# Allows detection of objects slightly outside the collider.
+
+# Allow contact detection slightly outside the collision shape
 @export var contact_margin := 0.02
+
 # Palm collider settings
 @export var palm_width_scale := 1.15
 @export var palm_length_scale := 0.95
@@ -20,11 +24,11 @@ var colliders: Array[Dictionary] = []
 var palm_body: AnimatableBody3D
 var palm_local := Transform3D.IDENTITY
 var palm_wrist_id := -1
+
 # Stores which fingers are touching each object.
 var contacts := {}
 
 # INITIALIZATION
-
 func _ready() -> void:
 	skeleton = get_parent() as Skeleton3D
 
@@ -32,25 +36,25 @@ func _ready() -> void:
 		push_error("HandCollision must be under Skeleton3D")
 		return
 
+	# Measure palm width using the index and pinky finger bases
 	var index_id := skeleton.find_bone("index_1")
 	var pinky_id := skeleton.find_bone("pinky_1")
-
 	var palm_width := (
 		rest_position(index_id).distance_to(
 			rest_position(pinky_id)
 		)
 	)
 
+	# Create three collision shapes for each finger
 	for finger in fingers:
 		for i in range(1, 4):
 			create_collider(finger, i, palm_width)
-
 	print("Finger colliders created: ", colliders.size())
-
 	create_palm_collider()
 	if ignore_grabbable_collisions:
 		ignore_grabbable_objects()
 
+#get bones original world positin to calculate collider dimensions
 func rest_position(id: int) -> Vector3:
 	return (
 		skeleton.global_transform *

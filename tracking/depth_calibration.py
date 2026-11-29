@@ -10,42 +10,53 @@ from itertools import combinations
 import math
 from statistics import median
 
-
+#wrist, index finder base, middle finger base, ring finger base, pinky finger base
 PALM_INDICES = (0, 5, 9, 13, 17)
 
-
+#calculate apparent size of the palm in pixels
 def palm_scale(hand: dict, width: int, height: int) -> tuple[float | None, str | None]:
-    """RMS palm separation in pixels; insensitive to image translation/rotation."""
+    #make sure MP is confident in left/right classificaiton
     score = hand["handedness_score"]
     if not math.isfinite(score) or score < 0.7:
         return None, "Hand label uncertain"
     if hand["handedness"] not in ("Left", "Right"):
         return None, "Unknown hand label"
+
+    #Get all 5 palm landmarks in pixel coordinates
     points = [hand["landmarks"][index]["pixel"] for index in PALM_INDICES]
+    #Make sure palm coordinates are valid and within the camera frame
     for point in points:
         x, y = point["x"], point["y"]
         if not math.isfinite(x) or not math.isfinite(y):
             return None, "Invalid palm coordinates"
         if not (0 <= x < width and 0 <= y < height):
             return None, "Keep the whole palm in view"
+        
+    #calculate squared distances between every unique pair of palm landmarks
     squared_distances = [
         (a["x"] - b["x"]) ** 2 + (a["y"] - b["y"]) ** 2
         for a, b in combinations(points, 2)
     ]
+
+    #combine the 10 distances into one palm size measurement using RMS
     scale = math.sqrt(sum(squared_distances) / len(squared_distances))
+
+    #Reject palms that are too small to measure reliably
     if scale < 20:
         return None, "Move closer; palm is too small"
     return scale, None
+ 
 
-
+#Establish baseline palm size and use it to estimate relative hand depth
 class RelativeDepthCalibration:
-    """Calibrate unique left/right hands using consecutive stable palm samples."""
-
     def __init__(self, delay_ms: int = 3000, sample_count: int = 15):
+        #validate the calibration settings
         if delay_ms < 0 or sample_count < 1:
             raise ValueError("Calibration needs a nonnegative delay and at least one sample")
+        #set countdown duration and required number of measurements
         self.delay_ms = delay_ms
         self.sample_count = sample_count
+        #store camera resolution and mirror settings once tracking begins
         self._frame_geometry = None
         self.reset()
 

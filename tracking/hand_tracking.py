@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+# Standard Python libraries
 import argparse
 from collections import deque
 from contextlib import ExitStack
@@ -11,12 +12,14 @@ import sys
 import time
 import socket
 
+#computer vision and numerical processing
 import cv2
 import mediapipe as mp
 import numpy as np
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 
+#Local project modules
 if __package__:
     from .camera_selection import list_cameras, resolve_camera
     from .depth_calibration import RelativeDepthCalibration
@@ -24,19 +27,25 @@ else:
     from camera_selection import list_cameras, resolve_camera
     from depth_calibration import RelativeDepthCalibration
 
+
+#Model and landmark configuration
 DEFAULT_MODEL = Path(__file__).resolve().parent / "models" / "hand_landmarker.task"
+#Mediapipe returns 21 landmarks in a fixed order: wrist, then each finger.
+#CMC = carpometacarpal, MCP = metacarpophalangeal, PIP = proximal interphalangeal, DIP = distal interphalangeal 
 LANDMARK_NAMES = (
-    "wrist", "thumb_cmc", "thumb_mcp", "thumb_ip", "thumb_tip",
+    "wrist", "thumb_cmc", "thumb_mcp", "thumb_ip", "thumb_tip",  
     "index_finger_mcp", "index_finger_pip", "index_finger_dip", "index_finger_tip",
     "middle_finger_mcp", "middle_finger_pip", "middle_finger_dip", "middle_finger_tip",
     "ring_finger_mcp", "ring_finger_pip", "ring_finger_dip", "ring_finger_tip",
     "pinky_mcp", "pinky_pip", "pinky_dip", "pinky_tip",
 )
+#Pairs of landmark indicies used only to draw the preview skeleton.
 CONNECTIONS = (
     (0, 1), (1, 2), (2, 3), (3, 4), (0, 5), (5, 6), (6, 7), (7, 8),
     (5, 9), (9, 10), (10, 11), (11, 12), (9, 13), (13, 14), (14, 15),
     (15, 16), (13, 17), (0, 17), (17, 18), (18, 19), (19, 20),
 )
+#Debug preivew layout. Button bounds are in pixels (left, top, right, bottom)in pixels
 WINDOW_TITLE = "Hand tracking - K: calibrate | R: reset | Q: quit"
 COORDINATE_SPACES = ("normalized", "pixel", "world_meters")
 PREVIEW_WIDTH, PREVIEW_HEIGHT = 1280, 800
@@ -46,8 +55,9 @@ CALIBRATE_BUTTON = (15, 87, 205, 122)
 RESET_BUTTON = (215, 87, 335, 122)
 NEXT_HAND_BUTTON = (875, 198, 1265, 230)
 
-
+#Preview controls and frame data conversion
 def preview_action_at(x: int, y: int) -> str | None:
+    """Return the action for a mouse click at (x, y) in the preview window, or none"""
     for action, (left, top, right, bottom) in (
         ("calibrate", CALIBRATE_BUTTON), ("reset", RESET_BUTTON),
         ("next_hand", NEXT_HAND_BUTTON),
@@ -55,7 +65,6 @@ def preview_action_at(x: int, y: int) -> str | None:
         if left <= x <= right and top <= y <= bottom:
             return action
     return None
-
 
 def extract_coordinates(result, width: int, height: int, timestamp_ms: int,
                         mirrored: bool = False) -> dict:
@@ -66,6 +75,7 @@ def extract_coordinates(result, width: int, height: int, timestamp_ms: int,
     Hand list order is not a persistent tracking ID.
     """
     hands = []
+    #pair image landmarks, 3D landmarks and handedness for each detected hand.
     for landmarks, world_landmarks, categories in zip(
         result.hand_landmarks, result.hand_world_landmarks, result.handedness
     ):
@@ -93,7 +103,6 @@ def extract_coordinates(result, width: int, height: int, timestamp_ms: int,
         "hands": hands,
     }
 
-
 def draw_landmarks(frame, record: dict) -> None:
     """Draw the exported coordinates onto the same frame used for inference."""
     for hand in record["hands"]:
@@ -114,7 +123,6 @@ def draw_landmarks(frame, record: dict) -> None:
             label += f" | Z {delta:+.1%} (est)"
         cv2.putText(frame, label, (x, max(20, y - 15)),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
-
 
 def create_preview(frame, record: dict, coordinate_space: str,
                    previous_frame_ms: float | None, frame_times,
@@ -211,13 +219,11 @@ def create_preview(frame, record: dict, coordinate_space: str,
          15, preview.shape[0] - 6, size=0.43)
     return preview
 
-
 def positive_int(value: str) -> int:
     number = int(value)
     if number < 1:
         raise argparse.ArgumentTypeError("must be at least 1")
     return number
-
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
@@ -248,8 +254,9 @@ def parse_args(argv=None):
         parser.error("--calibrate requires a live camera; omit --image")
     return args
 
-
+#Main Tracking Pipeline
 def run(args) -> None:
+    #The pre-trained MP model must already be on disk
     if not args.model.is_file():
         raise FileNotFoundError(
             f"Model not found: {args.model}. Run tracking/download_model.py first."
@@ -264,16 +271,17 @@ def run(args) -> None:
         min_hand_presence_confidence=0.5,
         min_tracking_confidence=0.5,
     )
+    #release resources when the context exits, even on exceptions
     with ExitStack() as stack:
         video_socket = None
-
+        #create a socket to send live camera footage to Godot if requested
         if args.passthrough:
-            video_socket = socket.socket(
-                socket.AF_INET, socket.SOCK_DGRAM
-            )
+            video_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            #prevent python from waiting when sending camera footage 
             video_socket.setblocking(False)
-            stack.callback(video_socket.close)
+            stack.callback(video_socket.close) #close socket when tracking ends
 
+        #initialize the mdoel and open the selected input source once
         landmarker = stack.enter_context(vision.HandLandmarker.create_from_options(options))
         if args.image:
             still = cv2.imread(str(args.image))
@@ -292,13 +300,15 @@ def run(args) -> None:
                 print("For the widest iPhone view: macOS Video menu > turn Center Stage off > "
                       "hover the preview > choose 0.5x. OpenCV cannot switch lenses directly. "
                       "Calibrate after choosing the lens.", file=sys.stderr)
+        #stdout by default so udp_sender can read each JSON line
+        #Mode x prevents accidently overwriting an existing recording
         output = stack.enter_context(args.output.open("x", encoding="utf-8")) if args.output else sys.stdout
+        #Store commands received from the python preview window or Godot
         actions = deque()
 
-        #listen for calibration commands from godot during live tracking
+        #listen for calibration commands from godot on port 5008 during live tracking
         control_socket = None
         calibration_request_id = ""
-
         if not args.image:
             control_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             control_socket.bind(("127.0.0.1", 5008))
@@ -307,18 +317,19 @@ def run(args) -> None:
             #close socket when tracking ends 
             stack.callback(control_socket.close)
 
+        #preview is optional: healess tracking still runs wtihout it
         if not args.no_preview:
             stack.callback(cv2.destroyAllWindows)
             cv2.namedWindow(WINDOW_TITLE, cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO)
             cv2.resizeWindow(WINDOW_TITLE, PREVIEW_WIDTH, PREVIEW_HEIGHT)
-
             def on_mouse(event, x, y, flags, userdata):
                 if event == cv2.EVENT_LBUTTONUP:
                     action = preview_action_at(x, y)
                     if action and (action == "next_hand" or not args.image):
                         actions.append(action)
-
             cv2.setMouseCallback(WINDOW_TITLE, on_mouse)
+
+        #Timing and peview state
         start_ns = time.monotonic_ns()
         previous_timestamp = -1
         frame_count = 0
@@ -327,13 +338,15 @@ def run(args) -> None:
         coordinate_space = args.coordinates
         selected_hand = 0
 
-
+        #Calibration uses 3 second countdown and 15 samles
+        #depth module handles teh baseline and relative depth calculations
         calibration = RelativeDepthCalibration(delay_ms=3000, sample_count=15)
         auto_calibrate = args.calibrate
         calibration_started = None
 
-
+        #Process one frame per iteration until user quits or input ends
         while True:
+            #1. capture frame and assign a strictly increasing timestamp
             frame_start_ns = time.perf_counter_ns()
             if args.image:
                 frame = still
@@ -346,21 +359,20 @@ def run(args) -> None:
             timestamp_ms = max((time.monotonic_ns() - start_ns) // 1_000_000,
                                previous_timestamp + 1)
             previous_timestamp = timestamp_ms
-            # Send live camera footage to Godot.
+            #2. resize and compress camera footage before sending it to Godot for passthorugh
+            #keep original frame unchanged for MP hand detection
             if video_socket is not None:
                 height, width = frame.shape[:2]
-
                 video_frame = cv2.resize(
                     frame,
                     (480, max(1, round(height * 480 / width)))
                 )
-
                 success, encoded = cv2.imencode(
                     ".jpg",
                     video_frame,
                     [cv2.IMWRITE_JPEG_QUALITY, 60]
                 )
-
+                #only send successfully compressed images smaller than 60,000 bytes
                 if success and encoded.nbytes < 60000:
                     try:
                         video_socket.sendto(
@@ -370,6 +382,7 @@ def run(args) -> None:
                     except OSError:
                         pass
 
+            #3. Run MP inference. OpenCV uses BGR; MediaPipe expects RGB
             rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
             inference_start_ns = time.perf_counter_ns()
@@ -379,13 +392,13 @@ def run(args) -> None:
             height, width = frame.shape[:2]
             record = extract_coordinates(result, width, height, timestamp_ms, args.mirror)
 
-            #check for calibration commands without interupting hand tracking  
+            #4.Drain pending Godot calibration requests without blocking 
             while control_socket is not None:
                 try:
                     packet, _ = control_socket.recvfrom(1024)
                 except BlockingIOError:
                     break
-                    #seperate calibration from its request ID
+                #seperate "calibrate:<request_id>" into its two fields
                 command, _, request_id = packet.decode(
                     "utf-8", errors="replace"
                 ).partition(":")
@@ -398,16 +411,17 @@ def run(args) -> None:
                 ):
                     calibration_request_id = request_id
                     actions.append("calibrate")
+
+            #5. Process pending commands received from Godot or Python Preview
             while actions:
-                #retrieve next action from the queue
                 action = actions.popleft()
 
                 if action == "calibrate":
-                    #request automatic calibration, indicate calibration hasn't started, clear past calibration data
+                    #Arm calibration and discard any previous baseline.
                     auto_calibrate = True
                     calibration_started = None
                     calibration.reset()
-                #clear existing calibration data, cancel pending auto calibration, clear countdowns starting timestamp
+                #clear the basseline and cancel pending calibration
                 elif action == "reset":
                     calibration.reset()
                     auto_calibrate = False
@@ -416,48 +430,42 @@ def run(args) -> None:
                 elif action == "next_hand":
                     selected_hand += 1
 
-            #Hand requiremnts (valid or not) for calibration to start
+            #6. Validate teh hand before starting or continuing calibration.
             hands = record.get("hands", [])
             valid_hand = False 
 
-            #make sure 1 hand is detected and that the hand is valid (confidence, number of points, and all points are finite and within bounds)
+            #Auto calibration needs exactly one hand, a confident left/right
+            #label and 21 finite XY points inside the image
             if len(hands) == 1:
                 hand = hands[0]
                 points = np.array([[landmark["normalized"]["x"], landmark["normalized"]["y"]] for landmark in hand["landmarks"]])                
                 valid_hand = (hand["handedness_score"] >= 0.7 and len(points) == 21 
                     and np.all(np.isfinite(points)) and np.all((0 <= points) & (points <= 1)))
-
-            #Countdown
+            #restart countdown if hand becomes invalid before success
             if auto_calibrate:
-                #check if hand is valid
                 if not valid_hand:
                     #reset calibration if countdown already started
                     if calibration_started is not None:
                         calibration.reset()
-
-                    #allow countdown to restart when a valid hand is detected
+                    #a later valid frame can stat a new countdown
                     calibration_started = None
-
-                #start countdown if calid hand is present and calibration hasn't started yet
+                #start countdown if valid hand is present and calibration hasn't started yet
                 elif calibration_started is None:
                     calibration.request(timestamp_ms)
                     calibration_started = timestamp_ms
 
-            #update calibration using the current frames hand data
+            #7. Update teh depth estimate and attach aclibration state to the record
             calibration.update(record)  
-
             #get current calibration info and state
             calibration_info = record["depth_calibration"] 
-            #include request ID so Godot can acknowlege the response
+            #Echo request ID so Godot can match the status to its request
             calibration_info["request_id"] = calibration_request_id
             #calculate the remaining countdown time for the godot interface
             calibration_info["countdown_ms"] = 0
-
             if calibration_info["state"] == "countdown" and calibration_started is not None:
                 calibration_info["countdown_ms"] = max(
                     0, 3000 - (timestamp_ms - calibration_started)
                 )
-
             #stop once calibraction is successful
             if calibration_info["state"] == "calibrated":
                 #check at least one detected hand is calibrated
@@ -465,14 +473,17 @@ def run(args) -> None:
                    #stop auto calibration and reset countdown (prevents unwanted resets )
                     auto_calibrate = False
                 
-            
+            #8. Record hand tracking performance and export tracking data as JSON
             record["timing"] = {
                 "inference_ms": inference_ms,
                 "processing_ms": (time.perf_counter_ns() - frame_start_ns) / 1_000_000,
             }
+            #flush immediately so UDP sender can process it immediately
             print(json.dumps(record, separators=(",", ":"), allow_nan=False),
                   file=output, flush=True)
             frame_count += 1
+
+            #9. Update optional preview and handle keyboard input
             if not args.no_preview:
                 # Redraw a still image from a copy when switching coordinate units.
                 while True:
@@ -508,9 +519,12 @@ def run(args) -> None:
                     WINDOW_TITLE, cv2.WND_PROP_VISIBLE
                 ) < 1:
                     break
+
+            #10.Record frame processing time for performance monitoring
             if not args.image:
                 previous_frame_ms = (time.perf_counter_ns() - frame_start_ns) / 1_000_000
                 frame_times.append(previous_frame_ms)
+            #stop after processing a still image or reaching the frame limit
             if args.image or (args.max_frames and frame_count >= args.max_frames):
                 break
 

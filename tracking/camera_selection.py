@@ -10,9 +10,7 @@ from dataclasses import dataclass
 from functools import cmp_to_key
 import ctypes
 import sys
-
 import cv2
-
 
 @dataclass(frozen=True)
 class CameraInfo:
@@ -21,7 +19,6 @@ class CameraInfo:
     backend: int
     is_iphone: bool = False
     is_desk_view: bool = False
-
 
 def _mac_camera_rows() -> list[tuple[str, str]]:
     """Return (name, device type) pairs in OpenCV AVFoundation index order."""
@@ -73,7 +70,6 @@ def _mac_camera_rows() -> list[tuple[str, str]]:
     finally:
         message(None)(pool, selector("drain"))
 
-
 def list_cameras() -> list[CameraInfo]:
     """List cameras without starting capture. Named selection requires macOS."""
     if sys.platform != "darwin":
@@ -89,7 +85,6 @@ def list_cameras() -> list[CameraInfo]:
             "continuitycamera" in device_type.lower() or "iphone" in name.lower())
         cameras.append(CameraInfo(index, name, cv2.CAP_AVFOUNDATION, is_iphone, is_desk_view))
     return cameras
-
 
 def resolve_camera(selection: str | int) -> CameraInfo:
     """Resolve 'auto', an index, 'iphone', or a device-name substring.
