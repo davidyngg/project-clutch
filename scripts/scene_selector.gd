@@ -6,13 +6,13 @@ extends CanvasLayer
 ## itself in scenes that are not in the list. The HandTracker hands its running
 ## tracker over to the next scene, so switching does not restart it.
 
-## Shown name -> scene file. Add a scene here to make it switchable.
-const SCENES := {
-	"Hand test": "res://testscene.tscn",
-	"Air Canvas": "res://scenes/air_canvas.tscn",
-	"Build Lab": "res://scenes/build_lab.tscn",
-	"Landscaper": "res://scenes/terrain.tscn",
-
+## Folder whose scenes are listed.
+const SCENES_DIR := "res://scenes"
+## Nicer names for some scenes; others are named after their file
+## (air_canvas.tscn -> "Air Canvas").
+const TITLES := {
+	"res://testscene.tscn": "Hand test",
+	"res://scenes/terrain.tscn": "Landscaper",
 }
 
 ## Shown name -> scene file, main scene first, then the folder A to Z.
