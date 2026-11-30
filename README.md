@@ -8,4 +8,6 @@ Scenes (switch with the **Scene** dropdown at the top right while running):
 - `scenes/build_lab.tscn`: make a fist near the box to pick it up, open your hand to let go.
 
 Air Canvas and Build Lab are ported from Oswin's `oswin-development` branch.
-Add a scene to `SCENES` in `scripts/scene_selector.gd` to make it switchable.
+Any scene saved in `scenes/` (or a subfolder) appears in the dropdown by itself,
+named after its file (`my_level.tscn` -> "My Level"); `TITLES` in
+`scripts/scene_selector.gd` can give one a nicer name.
