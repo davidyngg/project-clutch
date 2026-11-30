@@ -1,16 +1,16 @@
 [gd_scene format=4 uid="uid://c761km8kun2a0"]
 
-[ext_resource type="Texture2D" uid="uid://ddprscrpsofah" path="res://demo/assets/textures/ground037_alb_ht.png" id="1_64y80"]
-[ext_resource type="Texture2D" uid="uid://g80pbqtklcws" path="res://demo/assets/textures/ground037_nrm_rgh.png" id="2_wblkl"]
-[ext_resource type="Texture2D" uid="uid://c88j3oj0lf6om" path="res://demo/assets/textures/rock023_alb_ht.png" id="3_m0l5f"]
-[ext_resource type="Texture2D" uid="uid://dabyathlpy04p" path="res://demo/assets/textures/rock023_nrm_rgh.png" id="4_lrwty"]
+[ext_resource type="Texture2D" uid="uid://ddprscrpsofah" path="res://scenes/landscaper/textures/ground037_alb_ht.png" id="1_64y80"]
+[ext_resource type="Texture2D" uid="uid://g80pbqtklcws" path="res://scenes/landscaper/textures/ground037_nrm_rgh.png" id="2_wblkl"]
+[ext_resource type="Texture2D" uid="uid://c88j3oj0lf6om" path="res://scenes/landscaper/textures/rock023_alb_ht.png" id="3_m0l5f"]
+[ext_resource type="Texture2D" uid="uid://dabyathlpy04p" path="res://scenes/landscaper/textures/rock023_nrm_rgh.png" id="4_lrwty"]
 [ext_resource type="PackedScene" uid="uid://ctl5q72q18fuk" path="res://addons/waterbox/prefabs/water_box.tscn" id="5_pfqjl"]
 [ext_resource type="PackedScene" uid="uid://bpsk04w4wnls0" path="res://addons/waterbox/prefabs/floating_capsule.tscn" id="6_xbcou"]
 [ext_resource type="PackedScene" uid="uid://br3fmylr23jde" path="res://addons/waterbox/prefabs/floating_cube.tscn" id="7_pii75"]
-[ext_resource type="Material" uid="uid://fkhkir6t1hml" path="res://demo/assets/materials/M_crystal_blue.tres" id="8_kulph"]
+[ext_resource type="Material" uid="uid://fkhkir6t1hml" path="res://scenes/landscaper/materials/M_crystal_blue.tres" id="8_kulph"]
 [ext_resource type="PackedScene" uid="uid://vigpx8kpio6v" path="res://models/hands/hand_right.glb" id="9_dt1im"]
 [ext_resource type="Script" uid="uid://b2yia1tk4q68g" path="res://models/hands/ManoHand.gd" id="10_ncvx8"]
-[ext_resource type="Script" uid="uid://bary35dlnwgu" path="res://scripts/terrain_controller.gd" id="11_e2vri"]
+[ext_resource type="Script" uid="uid://bary35dlnwgu" path="res://scenes/landscaper/terrain_controller.gd" id="11_e2vri"]
 [ext_resource type="Script" uid="uid://bs4ox5gsgsx7j" path="res://addons/hand_tracking/hand_tracker.gd" id="12_3rsaa"]
 [ext_resource type="Script" uid="uid://g4op1okfm7hh" path="res://scripts/udp_receiver.gd" id="13_c3xif"]
 
@@ -130,7 +130,7 @@ transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545
 shadow_enabled = true
 
 [node name="Terrain3D" type="Terrain3D" parent="." unique_id=1744619529]
-data_directory = "res://map terrain"
+data_directory = "res://scenes/landscaper/terrain_data"
 material = SubResource("Terrain3DMaterial_7qx0p")
 assets = SubResource("Terrain3DAssets_8r2cj")
 displacement_sharpness = 0.5

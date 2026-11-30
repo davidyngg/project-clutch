@@ -12,7 +12,6 @@ const SCENES_DIR := "res://scenes"
 ## (air_canvas.tscn -> "Air Canvas").
 const TITLES := {
 	"res://testscene.tscn": "Hand test",
-	"res://scenes/terrain.tscn": "Landscaper",
 }
 
 ## Shown name -> scene file, main scene first, then the folder A to Z.
