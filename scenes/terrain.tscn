@@ -205,7 +205,7 @@ script = ExtResource("12_3rsaa")
 
 [node name="UDPReceiver" type="Node" parent="." unique_id=633369447 node_paths=PackedStringArray("hand_tracker")]
 script = ExtResource("13_c3xif")
-hand_tracker = NodePath("")
+hand_tracker = NodePath("../HandTracker")
 
 [node name="Node3D" type="Node3D" parent="." unique_id=79196567]
 
