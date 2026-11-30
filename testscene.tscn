@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://vigpx8kpio6v" path="res://models/hands/hand_right.glb" id="2_44gc5"]
 [ext_resource type="Script" uid="uid://b2yia1tk4q68g" path="res://models/hands/ManoHand.gd" id="3_612pj"]
 [ext_resource type="PackedScene" uid="uid://g1mmgfckdscr" path="res://models/hands/hand_left.glb" id="4_asog6"]
-[ext_resource type="Script" path="res://addons/hand_tracking/hand_tracker.gd" id="5_htrk"]
+[ext_resource type="Script" uid="uid://bs4ox5gsgsx7j" path="res://addons/hand_tracking/hand_tracker.gd" id="5_htrk"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_qkb5o"]
 
@@ -74,7 +74,7 @@ transform = Transform3D(0, 0, -5, 0, 5, 0, 5, 0, 0, 0.81898713, 6.2961483, 8.376
 script = ExtResource("3_612pj")
 skeleton = NodePath("MANO_RIGHT_Rig/Skeleton3D")
 
-[node name="BoneAttachment3D" type="BoneAttachment3D" parent="MANO_RIGHT/MANO_RIGHT_Rig/Skeleton3D" parent_id_path=PackedInt32Array(226908360, 833825911) index="1" unique_id=1434412537]
+[node name="BoneAttachment3D" type="BoneAttachment3D" parent="MANO_RIGHT/MANO_RIGHT_Rig/Skeleton3D" parent_id_path=PackedInt32Array(226908360, 357236586) index="1" unique_id=1434412537]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14293206, -0.0024894243, 0.02278894)
 bone_name = "index_3"
 bone_idx = 3

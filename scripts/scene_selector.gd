@@ -10,6 +10,8 @@ const SCENES := {
 	"Hand test": "res://testscene.tscn",
 	"Air Canvas": "res://scenes/air_canvas.tscn",
 	"Build Lab": "res://scenes/build_lab.tscn",
+	"Landscaper": "res://scenes/terrain.tscn",
+
 }
 
 var _picker: OptionButton
