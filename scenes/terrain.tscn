@@ -10,7 +10,7 @@
 [ext_resource type="Material" uid="uid://fkhkir6t1hml" path="res://demo/assets/materials/M_crystal_blue.tres" id="8_kulph"]
 [ext_resource type="PackedScene" uid="uid://vigpx8kpio6v" path="res://models/hands/hand_right.glb" id="9_dt1im"]
 [ext_resource type="Script" uid="uid://b2yia1tk4q68g" path="res://models/hands/ManoHand.gd" id="10_ncvx8"]
-[ext_resource type="Script" uid="uid://bary35dlnwgu" path="res://terraincontroller.gd" id="11_e2vri"]
+[ext_resource type="Script" uid="uid://bary35dlnwgu" path="res://scripts/terrain_controller.gd" id="11_e2vri"]
 [ext_resource type="Script" uid="uid://bs4ox5gsgsx7j" path="res://addons/hand_tracking/hand_tracker.gd" id="12_3rsaa"]
 [ext_resource type="Script" uid="uid://g4op1okfm7hh" path="res://scripts/udp_receiver.gd" id="13_c3xif"]
 
@@ -175,8 +175,6 @@ surface_material_override/0 = ExtResource("8_kulph")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="CrystalC" unique_id=440706062]
 shape = SubResource("ConcavePolygonShape3D_ycsjC")
-
-[node name="Terrain Controller" type="Node3D" parent="." unique_id=1965527844]
 
 [node name="MANO_RIGHT" parent="." unique_id=1071128512 node_paths=PackedStringArray("skeleton") instance=ExtResource("9_dt1im")]
 transform = Transform3D(0, 0, -5, 0, 5, 0, 5, 0, 0, -74.73546, 6.2961483, 8.376568)
