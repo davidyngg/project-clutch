@@ -27,6 +27,8 @@ const config = {
       ({
         docs: {
           sidebarPath: './sidebars.js',
+          // Docs are the home page: they live at the site root instead of /docs.
+          routeBasePath: '/',
         },
         blog: false,
         theme: { customCss: './src/css/custom.css' },
