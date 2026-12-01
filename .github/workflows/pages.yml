@@ -1,13 +1,12 @@
-# Publishes the docs/ folder to GitHub Pages whenever docs/ changes on main.
-# It rebuilds the Showcase image list first, so new images in
-# docs/showcase_img/ show up without editing any HTML.
+# Builds the Docusaurus site in website/ and publishes it to GitHub Pages
+# whenever website/ changes on main.
 # One-time setup: repo Settings > Pages > Source: "GitHub Actions".
 name: Deploy site
 
 on:
   push:
     branches: [main]
-    paths: ["docs/**", ".github/workflows/pages.yml"]
+    paths: ["website/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -25,13 +24,21 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    defaults:
+      run:
+        working-directory: website
     steps:
       - uses: actions/checkout@v4
-      - name: Build showcase image list
-        run: python3 docs/update_showcase.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci
+      - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: docs
+          path: website/build
       - id: deployment
         uses: actions/deploy-pages@v4
