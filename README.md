@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="logo.png" alt="Company Logo" width="150" />
+  <img src="logo.png" alt="Plugin Logo" width="150" />
 
   # Project Clutch
 </div>
