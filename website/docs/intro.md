@@ -68,12 +68,6 @@ Installed files go in `addons/hand_tracking/runtime/`. These include the Python 
 - The **HandTracker node** can be added to any scene. It can start the tracker when the scene runs and hands you the tracked hands.
 - An **in-game overlay** (F3) shows the tracker status and lets you change settings while the game runs.
 
-The example scenes are in the main project:
-
-- **Main scene** (`testscene.tscn`): both hands, following yours.
-- **Air Canvas** (`scenes/air_canvas.tscn`): pinch your thumb and index finger to draw in the air. Press C to clear.
-- **Build Lab** (`scenes/build_lab.tscn`): make a fist near the box to pick it up, and open your hand to let go.
-
 ## Next steps
 
 - [Installation](installation.md): set up the plugin and a tracker on your computer.
