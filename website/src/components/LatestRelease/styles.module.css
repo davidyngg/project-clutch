@@ -1,0 +1,29 @@
+.version { margin-top: 16px; font-size: 16px; color: #a3a3a3; }
+.version strong { color: #fff; }
+.grid {
+  margin-top: 40px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+}
+.card {
+  border: 1px solid #1f1f1f;
+  border-radius: 12px;
+  padding: 28px;
+  background: #0a0a0a;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.card h2 { font-size: 24px; margin: 0 0 8px; }
+.card p { color: #d4d4d4; flex: 1; margin-bottom: 24px; }
+.button {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 10px 20px; border-radius: 8px;
+  background: #fff; color: #000; font-weight: 600;
+  transition: background 0.15s ease;
+}
+.button:hover { background: var(--ifm-color-primary); color: #000; text-decoration: none; }
+.size { font-weight: 400; font-size: 14px; opacity: 0.7; }
+.file { margin-top: 12px; font-size: 13px; color: #737373; background: none; padding: 0; border: 0; }
+.more { margin-top: 32px; color: #a3a3a3; }

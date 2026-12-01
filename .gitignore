@@ -20,3 +20,7 @@ review
 addons/hand_tracking/runtime/*
 !addons/hand_tracking/runtime/.gdignore
 
+
+# Release zips: upload these to GitHub Releases, do not commit them
+hand_tracking-plugin.zip
+project-clutch-playground.zip

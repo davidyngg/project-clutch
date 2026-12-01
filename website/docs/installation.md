@@ -33,7 +33,7 @@ The plugin is tested on macOS with Apple Silicon. Windows support is in place bu
 
 Use this to add hand tracking to your own Godot 4.7 project.
 
-1. Download **`hand_tracking-plugin.zip`** from the [latest release](https://github.com/davidyngg/project-clutch/releases/latest).
+1. Download [**`hand_tracking-plugin.zip`**](https://github.com/davidyngg/project-clutch/releases/latest/download/hand_tracking-plugin.zip) from the latest release. It's also on the [Download](/download) page.
 2. Unzip it into your project's root folder, the one that contains `project.godot`. You should end up with `addons/hand_tracking/` inside your project.
 3. Open your project in Godot and enable the plugin under **Project › Project Settings › Plugins › Hand Tracking**. The **Hand Tracking** dock appears on the right side of the editor.
 4. If your project uses git, add these lines to its `.gitignore`. They keep the large downloaded files out of your repository:
@@ -50,7 +50,7 @@ Then continue with [Install a tracker](#install-a-tracker).
 Use this to get the full Project Clutch project, with the plugin already enabled and the example scenes ready to run.
 
 1. Get the project in one of two ways:
-   - **Download:** get **`project-clutch-playground.zip`** from the [latest release](https://github.com/davidyngg/project-clutch/releases/latest) and unzip it.
+   - **Download:** get [**`project-clutch-playground.zip`**](https://github.com/davidyngg/project-clutch/releases/latest/download/project-clutch-playground.zip) from the latest release and unzip it.
    - **Clone with git:**
      ```bash
      git clone https://github.com/davidyngg/project-clutch.git

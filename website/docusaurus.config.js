@@ -20,6 +20,8 @@ const config = {
 
   i18n: { defaultLocale: 'en', locales: ['en'] },
 
+  plugins: ['./plugins/latest-release.js'],
+
   presets: [
     [
       'classic',
