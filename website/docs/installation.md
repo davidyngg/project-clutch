@@ -105,7 +105,7 @@ WiLoR and the MANO model are licensed for non-commercial use only.
 
 The tracker keeps running between Plays. Press **Stop** in the dock when you're done, or simply close the editor.
 
-If something doesn't work, the dock's **Open folder** button opens `runtime/`, where `tracker.log` has the latest tracker output. See [Troubleshooting](troubleshooting.md) as well.
+If something doesn't work, the dock's **Open folder** button opens `runtime/`, where `tracker.log` has the latest tracker output.
 
 ## Reinstall or remove
 
