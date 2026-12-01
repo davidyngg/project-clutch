@@ -1,5 +1,6 @@
-# Builds the Docusaurus site in website/ and publishes it to GitHub Pages
-# whenever website/ changes on main.
+# Builds the Docusaurus site in website/ and publishes it to GitHub Pages:
+# - whenever website/ changes on main
+# - whenever a release is published, so the Download page shows the new version
 # One-time setup: repo Settings > Pages > Source: "GitHub Actions".
 name: Deploy site
 
@@ -7,20 +8,34 @@ on:
   push:
     branches: [main]
     paths: ["website/**", ".github/workflows/pages.yml"]
+  release:
+    types: [published]
   workflow_dispatch:
-
-permissions:
-  contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  # A release runs on its tag, which GitHub Pages won't deploy from.
+  # This hands the work to a normal run on main instead.
+  redeploy-on-release:
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  deploy:
+    if: github.event_name != 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -36,6 +51,9 @@ jobs:
           cache-dependency-path: website/package-lock.json
       - run: npm ci
       - run: npm run build
+        env:
+          # Lets the build read the latest release from GitHub.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

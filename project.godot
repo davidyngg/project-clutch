@@ -28,7 +28,7 @@ window/stretch/aspect="expand"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/hand_tracking/plugin.cfg")
+enabled=PackedStringArray("res://addons/bounded_buoyancy/plugin.cfg", "res://addons/hand_tracking/plugin.cfg", "res://addons/terrain_3d/plugin.cfg", "res://addons/waterbox/plugin.cfg")
 
 [physics]
 
