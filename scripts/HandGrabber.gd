@@ -12,6 +12,10 @@ extends Node
 @export var snap_to_palm := true
 ## Seconds the pull takes.
 @export_range(0.0, 1.0) var snap_time := 0.15
+## Seconds after grabbing before the fingers are frozen around the object
+## (time for the snap and the fingers to settle on its surface); the hand
+## then holds that grip without twitching until it lets go. -1 turns it off.
+@export var freeze_grip_after := 0.35
 var held_object: RigidBody3D
 var grab_offset := Transform3D.IDENTITY
 # Where the object was in the palm's frame when grabbed, where it is pulled
@@ -88,6 +92,7 @@ func grab_object(object: RigidBody3D, palm: AnimatableBody3D) -> void:
 	_offset_from = grab_offset
 	_offset_to = _palm_snap_offset(object, palm) if snap_to_palm else grab_offset
 	_grabbed_at = Time.get_ticks_msec()
+	hand_collision.set("hold_pose", false)
 
 
 ## The object centred on the palm, just off its surface on the side the
@@ -99,8 +104,46 @@ func _palm_snap_offset(object: RigidBody3D, palm: AnimatableBody3D) -> Transform
 	if palm_shape and palm_shape.shape is BoxShape3D:
 		half_thickness = (palm_shape.shape as BoxShape3D).size.z * 0.5
 	var side := 1.0 if offset.origin.z >= 0.0 else -1.0
-	offset.origin = Vector3(0.0, 0.0, side * (half_thickness + _radius(object)))
+	# Start touching the palm, then move out until neither the palm nor the
+	# base of the thumb or any finger is inside the object (the thumb's base
+	# sticks out past the palm and would otherwise sit inside it).
+	var blockers := _blockers(palm)
+	var base := half_thickness + _radius(object)
+	for i in 30:
+		offset.origin = Vector3(0.0, 0.0, side * (base + 0.02 * i))
+		if _overlapping(object, palm.global_transform * offset, blockers).is_empty():
+			break
 	return offset
+
+
+## Parts of the hand the snapped object must clear: the palm and the base
+## segment of each finger (the finger stop cannot bend a finger's base out of
+## the way). The thumb is left to the finger stop, which swings it aside.
+func _blockers(palm: AnimatableBody3D) -> Array:
+	var blockers: Array = [palm]
+	for collider in hand_collision.get("colliders"):
+		if collider["finger"] != "thumb" and str(collider["body"].name).ends_with("_1_Collider"):
+			blockers.append(collider["body"])
+	return blockers
+
+
+## Which of `bodies` the object's shapes overlap when placed at `where`.
+func _overlapping(object: RigidBody3D, where: Transform3D, bodies: Array) -> Array:
+	var found := []
+	var space := object.get_world_3d().direct_space_state
+	for node in object.find_children("*", "CollisionShape3D", false, false):
+		var shape := node as CollisionShape3D
+		if shape.shape == null:
+			continue
+		var query := PhysicsShapeQueryParameters3D.new()
+		query.shape = shape.shape
+		query.transform = where * shape.transform
+		query.collision_mask = 1
+		query.exclude = [object.get_rid()]
+		for hit in space.intersect_shape(query, 32):
+			if hit["collider"] in bodies and not hit["collider"] in found:
+				found.append(hit["collider"])
+	return found
 
 
 ## Half the object's smallest size, from its collision shapes (in its own scale).
@@ -115,6 +158,7 @@ func _radius(object: RigidBody3D) -> float:
 
 
 func release_object() -> void:
+	hand_collision.set("hold_pose", false)
 	if is_instance_valid(held_object):
 		for body in _excepted:
 			if is_instance_valid(body):
@@ -165,6 +209,8 @@ func _physics_process(_delta: float) -> void:
 			var t := 1.0 if snap_time <= 0.0 else clampf((now - _grabbed_at) / (snap_time * 1000.0), 0.0, 1.0)
 			grab_offset = _offset_from.interpolate_with(_offset_to, ease(t, 0.4))
 		held_object.global_transform = palm.global_transform * grab_offset
+		if freeze_grip_after >= 0.0 and now - _grabbed_at >= freeze_grip_after * 1000.0:
+			hand_collision.set("hold_pose", true)
 
 	# If we aren't holding anything but the hand is grasping:
 	elif is_grasping:
