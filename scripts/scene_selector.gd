@@ -1,11 +1,14 @@
 extends CanvasLayer
-## A dropdown in the top-right corner for switching between scenes. It lists
+## A dropdown in the top-right corner for switching between scenes, and a
+## Reset button (C) that starts the current scene over. It lists
 ## the main scene and every scene in res://scenes (subfolders included), so a
 ## new scene saved there shows up by itself. It is an autoload (Project
 ## Settings > Globals), so it stays on screen across scene changes; it hides
 ## itself in scenes that are not in the list. The HandTracker hands its running
 ## tracker over to the next scene, so switching does not restart it.
 
+## Key that resets (reloads) the current scene, like the Reset button.
+const RESET_KEY := KEY_C
 ## Folder whose scenes are listed.
 const SCENES_DIR := "res://scenes"
 ## Nicer names for some scenes; others are named after their file
@@ -38,7 +41,27 @@ func _ready() -> void:
 		_picker.add_item(title)
 	_picker.item_selected.connect(_on_selected)
 	box.add_child(_picker)
+	var reset := Button.new()
+	reset.text = "Reset (%s)" % OS.get_keycode_string(RESET_KEY)
+	reset.tooltip_text = "Start this scene over: cubes back on the table, drawings cleared."
+	reset.focus_mode = Control.FOCUS_NONE
+	reset.pressed.connect(reset_scene)
+	box.add_child(reset)
 	_sync()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and event is InputEventKey and event.pressed and not event.echo \
+			and event.keycode == RESET_KEY:
+		reset_scene()
+		get_viewport().set_input_as_handled()
+
+
+## Reload the current scene from its file. The hand tracker keeps running
+## (the HandTracker hands it to the reloaded scene).
+func reset_scene() -> void:
+	if get_tree().current_scene:
+		get_tree().reload_current_scene()
 
 
 func _process(_delta: float) -> void:

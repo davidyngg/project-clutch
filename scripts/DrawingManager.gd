@@ -1,7 +1,7 @@
 extends Node3D
 ## Air Canvas (ported from Oswin's oswin-development branch): pinch thumb and
 ## index finger to draw a tube in the air where they meet; open them to stop.
-## Press C to clear the drawing.
+## C (Reset) starts the scene over, which clears the drawing.
 
 @onready var receiver = $"../UDPReceiver"
 
@@ -15,7 +15,9 @@ extends Node3D
 ## Pinch gap in palm lengths that starts a stroke, and the gap that ends it.
 @export var pinch_threshold := 0.25
 @export var release_threshold := 0.4
-@export var clear_key: Key = KEY_C
+## Key that clears the drawing. Off by default: C resets the whole scene
+## (scripts/scene_selector.gd), which clears it too.
+@export var clear_key: Key = KEY_NONE
 @export var minimum_distance := 0.01
 @export var brush_radius := 0.025
 @export var tracking_timeout_ms := 300
