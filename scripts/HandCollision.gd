@@ -18,6 +18,14 @@ extends Node
 @export var palm_width_scale := 1.15
 @export var palm_length_scale := 0.95
 @export var palm_thickness := 0.35
+## Stop each finger where it meets a surface (any physics body that is not a
+## hand), so fingers rest on an object instead of sinking into it.
+@export var stop_fingers_at_surfaces := true
+## How many halving steps find where a finger meets the surface (more is
+## more exact, and a little slower).
+@export_range(1, 12) var stop_search_steps := 6
+
+const HAND_COLLIDERS_GROUP := "hand_colliders"
 
 var skeleton: Skeleton3D
 var colliders: Array[Dictionary] = []
@@ -27,10 +35,17 @@ var palm_local := Transform3D.IDENTITY
 var palm_wrist_id := -1
 # Stores which fingers are touching each object.
 var contacts := {}
+# Finger name -> its colliders, base to tip.
+var _finger_colliders := {}
+# Bone id -> its last pose rotation that touched no surface.
+var _last_clear := {}
+var _active := true
 
 # INITIALIZATION
 
 func _ready() -> void:
+	# Run after ManoHand has posed the fingers for this frame.
+	process_priority = 100
 	skeleton = (get_node_or_null(skeleton_path) if not skeleton_path.is_empty() else get_parent()) as Skeleton3D
 
 	if skeleton == null:
@@ -126,6 +141,7 @@ func create_collider(
 
 	body.add_child(collision)
 	add_child(body)
+	body.add_to_group(HAND_COLLIDERS_GROUP)
 
 	colliders.append({
 		"body": body,
@@ -232,6 +248,7 @@ func create_palm_collider() -> void:
 
 	palm_body.add_child(collision)
 	add_child(palm_body)
+	palm_body.add_to_group(HAND_COLLIDERS_GROUP)
 
 	update_palm_collider()
 
@@ -255,9 +272,131 @@ func update_palm_collider() -> void:
 
 
 # UPDATE ALL COLLIDERS
+## Turn the hand's colliders on or off (off while the hand is hidden).
+func _set_active(active: bool) -> void:
+	_active = active
+	for node in get_tree().get_nodes_in_group(HAND_COLLIDERS_GROUP):
+		if node.get_parent() == self:
+			var body := node as CollisionObject3D
+			body.collision_layer = 1 if active else 0
+			body.collision_mask = 1 if active else 0
+
+
+# FINGERS STOP AT SURFACES
+
+func _process(_delta: float) -> void:
+	if not stop_fingers_at_surfaces or skeleton == null or not _active:
+		return
+	if _finger_colliders.is_empty():
+		for collider in colliders:
+			_finger_colliders.get_or_add(collider["finger"], []).append(collider)
+	for finger in _finger_colliders:
+		_stop_finger(_finger_colliders[finger])
+
+
+## If the finger as posed sinks into a surface, bend it only part of the way
+## there: from its last pose that touched nothing (or MANO's rest pose)
+## toward the tracked pose, as far as it goes without touching. Starting at
+## the base joint, a joint whose segment touches even in that clear pose
+## (the base of the thumb lies along the palm) cannot be helped, so the search
+## moves on to the next joint.
+func _stop_finger(chain: Array) -> void:
+	if not _chain_hits(chain):
+		_remember_clear(chain)
+		return
+	var posed := []
+	var rest := []
+	var last := []
+	for collider in chain:
+		var id: int = collider["bone_id"]
+		posed.append(skeleton.get_bone_pose_rotation(id))
+		rest.append(skeleton.get_bone_rest(id).basis.get_rotation_quaternion())
+		last.append(_last_clear.get(id, rest[-1]))
+	# The last clear pose may touch now that the whole hand has moved; then
+	# try from MANO's rest pose instead.
+	for start in [last, rest]:
+		if _limit_from(chain, start, posed):
+			if not _chain_hits(chain):
+				_remember_clear(chain)
+			return
+	_bend_chain(chain, rest, posed, 1.0)  # nothing helps: keep the tracked pose
+	_update_chain(chain)
+
+
+## Bend the chain from `start` toward `posed` as far as it goes without
+## touching, from the first joint that can help. Returns whether that part of
+## the finger now touches nothing.
+func _limit_from(chain: Array, start: Array, posed: Array) -> bool:
+	for first in chain.size():
+		var part := chain.slice(first)
+		var from := start.slice(first)
+		var to := posed.slice(first)
+		if first > 0:
+			_bend_chain(chain.slice(0, first), start.slice(0, first), posed.slice(0, first), 1.0)
+		_bend_chain(part, from, to, 0.0)
+		if _chain_hits(part):
+			continue  # this segment touches even unbent: try from the next joint
+		var low := 0.0
+		var high := 1.0
+		for i in stop_search_steps:
+			var mid := (low + high) * 0.5
+			_bend_chain(part, from, to, mid)
+			if _chain_hits(part):
+				high = mid
+			else:
+				low = mid
+		_bend_chain(part, from, to, low)
+		_update_chain(chain)
+		return not _chain_hits(part)
+	return false
+
+
+func _remember_clear(chain: Array) -> void:
+	for collider in chain:
+		_last_clear[collider["bone_id"]] = skeleton.get_bone_pose_rotation(collider["bone_id"])
+
+
+func _bend_chain(chain: Array, straight: Array, posed: Array, amount: float) -> void:
+	for k in chain.size():
+		var rotation: Quaternion = straight[k].slerp(posed[k], amount)
+		skeleton.set_bone_pose_rotation(chain[k]["bone_id"], rotation)
+	# Recompute the bones' global poses now, so the colliders see this pose.
+	skeleton.force_update_all_bone_transforms()
+
+
+func _update_chain(chain: Array) -> void:
+	for collider in chain:
+		update_collider(collider)
+
+
+## Whether any segment of the finger overlaps a body that is not part of a hand.
+func _chain_hits(chain: Array) -> bool:
+	var space := skeleton.get_world_3d().direct_space_state
+	var exclude: Array[RID] = []
+	for node in get_tree().get_nodes_in_group(HAND_COLLIDERS_GROUP):
+		exclude.append((node as CollisionObject3D).get_rid())
+	for collider in chain:
+		update_collider(collider)
+		var shape := (collider["body"] as Node).get_child(0) as CollisionShape3D
+		var query := PhysicsShapeQueryParameters3D.new()
+		query.shape = shape.shape
+		query.transform = shape.global_transform
+		query.collision_mask = 1
+		query.exclude = exclude
+		if not space.intersect_shape(query, 1).is_empty():
+			return true
+	return false
+
+
 func _physics_process(_delta: float) -> void:
 	# Remove contact information from the previous physics frame.
 	contacts.clear()
+	# A hidden hand (not tracked right now) must not push things around.
+	var active := skeleton.is_visible_in_tree()
+	if active != _active:
+		_set_active(active)
+	if not active:
+		return
 
 	# Update each finger collider and check for contact.
 	for collider in colliders:

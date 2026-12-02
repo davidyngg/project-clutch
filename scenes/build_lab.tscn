@@ -7,6 +7,8 @@
 [ext_resource type="Script" path="res://scripts/HandCollision.gd" id="5_xvym6"]
 [ext_resource type="Script" path="res://scripts/HandGrabber.gd" id="7_osiyc"]
 [ext_resource type="PackedScene" path="res://models/hands/hand_left.glb" id="8_0taal"]
+[ext_resource type="Script" path="res://scripts/AdjustableTable.gd" id="9_8h53s"]
+[ext_resource type="Script" path="res://scripts/GrabbableBody.gd" id="10_bhqah"]
 [ext_resource type="Script" path="res://addons/hand_tracking/hand_tracker.gd" id="10_htrk"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_qkb5o"]
@@ -18,8 +20,26 @@ sky_material = SubResource("ProceduralSkyMaterial_qkb5o")
 background_mode = 2
 sky = SubResource("Sky_3jmfn")
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_8mdrg"]
-size = Vector3(0.506, 0.402, 0.416)
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_hkdkl"]
+render_priority = 0
+shader = ExtResource("1_8h53s")
+shader_parameter/near_depth = 2.0
+shader_parameter/far_depth = 7.0
+shader_parameter/color_strength = 0.8
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bhqah"]
+size = Vector3(3.2, 0.2, 1.8)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kddhf"]
+albedo_color = Color(0.45, 0.29, 0.16, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_cyqs5"]
+material = SubResource("StandardMaterial3D_kddhf")
+size = Vector3(3.2, 0.2, 1.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xvym6"]
+size = Vector3(0.45, 0.45, 0.45)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_j8njj"]
 render_priority = 0
@@ -28,14 +48,20 @@ shader_parameter/near_depth = 2.0
 shader_parameter/far_depth = 7.0
 shader_parameter/color_strength = 0.8
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jotil"]
+[sub_resource type="BoxMesh" id="BoxMesh_o1gfm"]
+size = Vector3(0.45, 0.45, 0.45)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_hkdkl"]
-render_priority = 0
-shader = ExtResource("1_8h53s")
-shader_parameter/near_depth = 2.0
-shader_parameter/far_depth = 7.0
-shader_parameter/color_strength = 0.8
+[sub_resource type="BoxShape3D" id="BoxShape3D_osiyc"]
+size = Vector3(0.45, 0.45, 0.45)
+
+[sub_resource type="BoxMesh" id="BoxMesh_mdc32"]
+size = Vector3(0.45, 0.45, 0.45)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_pr5rq"]
+size = Vector3(0.45, 0.45, 0.45)
+
+[sub_resource type="BoxMesh" id="BoxMesh_oil7d"]
+size = Vector3(0.45, 0.45, 0.45)
 
 [node name="BuildLab" type="Node3D" unique_id=698555636]
 
@@ -54,26 +80,6 @@ size = Vector3(10, 5, 10)
 transform = Transform3D(1, 0, 0, 0, 1.2429266, 0, 0, 0, 1.0881201, -0.029463235, -0.55028486, 0.2044274)
 operation = 2
 size = Vector3(9, 5.201172, 8.389648)
-
-[node name="RigidBody3D2" type="RigidBody3D" parent="WorldEnvironment" unique_id=553568414 groups=["grabbable"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.677, 3.4, 1.728)
-mass = 2.0
-gravity_scale = 0.0
-linear_damp_mode = 1
-linear_damp = 15.0
-angular_damp_mode = 1
-angular_damp = 15.0
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WorldEnvironment/RigidBody3D2" unique_id=1161636795]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.677, 2.7, 5.672)
-shape = SubResource("BoxShape3D_8mdrg")
-
-[node name="CSGBox3D" type="CSGBox3D" parent="WorldEnvironment/RigidBody3D2/CollisionShape3D" unique_id=582045754]
-process_mode = 1
-transform = Transform3D(1, 0, 0, 0, 1.221, 0, 0, 0, 1.221, 0, 0, 0)
-material_override = SubResource("ShaderMaterial_j8njj")
-size = Vector3(0.5060711, 0.4025955, 0.4156494)
-material = SubResource("StandardMaterial3D_jotil")
 
 [node name="Camera3D" type="Camera3D" parent="WorldEnvironment" unique_id=1294665455]
 transform = Transform3D(1, 0, 0, 0, 0.8290376, 0.5591929, 0, -0.5591929, 0.8290376, 0, 8.3, 11.38)
@@ -99,7 +105,6 @@ material_override = SubResource("ShaderMaterial_hkdkl")
 
 [node name="HandCollision" type="Node" parent="MANO_RIGHT/MANO_RIGHT_Rig/Skeleton3D" parent_id_path=PackedInt32Array(226908360, 833825911) index="1" unique_id=1492981896]
 script = ExtResource("5_xvym6")
-ignore_grabbable_collisions = true
 contact_margin = 0.1
 palm_width_scale = 0.95
 palm_length_scale = 0.85
@@ -124,7 +129,6 @@ material_override = SubResource("ShaderMaterial_hkdkl")
 
 [node name="HandCollision" type="Node" parent="MANO_LEFT/MANO_LEFT_Rig/Skeleton3D" parent_id_path=PackedInt32Array(1882859314, 1198952247) index="1" unique_id=1515179170]
 script = ExtResource("5_xvym6")
-ignore_grabbable_collisions = true
 contact_margin = 0.1
 palm_width_scale = 0.95
 palm_length_scale = 0.85
@@ -134,6 +138,55 @@ palm_thickness = 0.22
 script = ExtResource("7_osiyc")
 receiver = NodePath("../../../../../UDPReceiver")
 hand_label = "Left"
+
+[node name="Table" type="AnimatableBody3D" parent="." unique_id=1570008810]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.75, 6.8)
+script = ExtResource("9_8h53s")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Table" unique_id=736104863]
+shape = SubResource("BoxShape3D_bhqah")
+
+[node name="Mesh" type="MeshInstance3D" parent="Table" unique_id=1150243816]
+mesh = SubResource("BoxMesh_cyqs5")
+
+[node name="Cube1" type="RigidBody3D" parent="." unique_id=852488058 groups=["grabbable"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 6.095, 6.75)
+continuous_cd = true
+angular_damp = 1.0
+script = ExtResource("10_bhqah")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Cube1" unique_id=1717499550]
+shape = SubResource("BoxShape3D_xvym6")
+
+[node name="Mesh" type="MeshInstance3D" parent="Cube1" unique_id=1733580846]
+material_override = SubResource("ShaderMaterial_j8njj")
+mesh = SubResource("BoxMesh_o1gfm")
+
+[node name="Cube2" type="RigidBody3D" parent="." unique_id=1809753115 groups=["grabbable"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.095, 6.75)
+continuous_cd = true
+angular_damp = 1.0
+script = ExtResource("10_bhqah")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Cube2" unique_id=1976890919]
+shape = SubResource("BoxShape3D_osiyc")
+
+[node name="Mesh" type="MeshInstance3D" parent="Cube2" unique_id=154759657]
+material_override = SubResource("ShaderMaterial_j8njj")
+mesh = SubResource("BoxMesh_mdc32")
+
+[node name="Cube3" type="RigidBody3D" parent="." unique_id=679368505 groups=["grabbable"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 6.095, 6.75)
+continuous_cd = true
+angular_damp = 1.0
+script = ExtResource("10_bhqah")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Cube3" unique_id=1951046962]
+shape = SubResource("BoxShape3D_pr5rq")
+
+[node name="Mesh" type="MeshInstance3D" parent="Cube3" unique_id=2082798462]
+material_override = SubResource("ShaderMaterial_j8njj")
+mesh = SubResource("BoxMesh_oil7d")
 
 [editable path="MANO_RIGHT"]
 [editable path="MANO_LEFT"]
