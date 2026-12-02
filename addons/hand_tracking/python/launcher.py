@@ -60,6 +60,9 @@ class Output:
 
     def __init__(self):
         RUNTIME_DIR.mkdir(parents=True, exist_ok=True)
+        # Keep the previous run's output too, to see why a start failed.
+        if LOG_FILE.exists():
+            os.replace(LOG_FILE, LOG_FILE.with_name("tracker.previous.log"))
         self.log = LOG_FILE.open("w", encoding="utf-8", buffering=1)
         self.stdout_ok = True
         self.lock = threading.Lock()

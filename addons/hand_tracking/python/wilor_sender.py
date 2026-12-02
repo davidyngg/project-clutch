@@ -42,7 +42,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from udp_sender import HandSmoother, VIEWS, IMAGE_SCALE_X, IMAGE_SCALE_Y, DEPTH_SCALE  # noqa: E402
-from camera_selection import resolve_camera  # noqa: E402
+from camera_selection import ReadGrace, open_camera, resolve_camera  # noqa: E402
 from udp_sender import RUNTIME_DIR  # noqa: E402
 from control import control_port, listen  # noqa: E402
 
@@ -539,8 +539,14 @@ class LatestFrame:
         self.thread.start()
 
     def _run(self):
+        grace = ReadGrace()
         while self.running:
             ok, frame = self.capture.read()
+            if not ok and not grace.failed():
+                time.sleep(0.03)  # an iPhone camera can pause while waking up
+                continue
+            if ok:
+                grace.ok()
             with self.cond:
                 if not ok:
                     self.running = False
@@ -642,7 +648,10 @@ def main(argv=None) -> int:
     else:
         choice = resolve_camera(args.camera)
         print(f"Using camera {choice.index}: {choice.name}", file=sys.stderr)
-        capture = cv2.VideoCapture(choice.index, choice.backend)
+        capture = open_camera(choice)
+        if capture is None:
+            raise SystemExit(f"Cannot open {choice.name}. Check camera permissions, or that the iPhone "
+                             "is nearby, unlocked once and on the same Wi-Fi/Apple ID.")
         if choice.is_iphone:
             print("For the widest iPhone view: macOS Video menu > turn Center Stage off > "
                   "hover the preview > choose 0.5x.", file=sys.stderr)

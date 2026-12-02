@@ -17,10 +17,10 @@ from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 
 if __package__:
-    from .camera_selection import list_cameras, resolve_camera
+    from .camera_selection import ReadGrace, list_cameras, open_camera, resolve_camera
     from .depth_calibration import RelativeDepthCalibration
 else:
-    from camera_selection import list_cameras, resolve_camera
+    from camera_selection import ReadGrace, list_cameras, open_camera, resolve_camera
     from depth_calibration import RelativeDepthCalibration
 
 DEFAULT_MODEL = Path(__file__).resolve().parent / "models" / "hand_landmarker.task"
@@ -270,9 +270,10 @@ def run(args) -> None:
         else:
             choice = resolve_camera(args.camera)
             print(f"Using camera {choice.index}: {choice.name}", file=sys.stderr)
-            camera = cv2.VideoCapture(choice.index, choice.backend)
-            stack.callback(camera.release)
-            if not camera.isOpened():
+            camera = open_camera(choice)
+            if camera is not None:
+                stack.callback(camera.release)
+            if camera is None:
                 raise RuntimeError(
                     f"Cannot open {choice.name}. Check camera permissions or run --list-cameras."
                 )
@@ -302,6 +303,7 @@ def run(args) -> None:
         coordinate_space = args.coordinates
         selected_hand = 0
         calibration = RelativeDepthCalibration()
+        grace = ReadGrace()
         if args.calibrate:
             actions.append("calibrate")
         if args.control_port and not args.image:
@@ -321,7 +323,11 @@ def run(args) -> None:
             else:
                 ok, frame = camera.read()
                 if not ok:
-                    raise RuntimeError("Camera stopped delivering frames. Check its connection and permissions.")
+                    if grace.failed():
+                        raise RuntimeError("Camera stopped delivering frames. Check its connection and permissions.")
+                    time.sleep(0.03)
+                    continue
+                grace.ok()
             if args.rotate_180:
                 frame = cv2.rotate(frame, cv2.ROTATE_180)
             if args.mirror:

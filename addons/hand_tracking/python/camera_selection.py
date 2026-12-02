@@ -149,3 +149,50 @@ def resolve_camera(selection: str | int) -> CameraInfo:
         names = ", ".join(f"{camera.index}: {camera.name}" for camera in matches)
         raise RuntimeError(f"More than one camera matches {value!r}: {names}. Select a full name or index.")
     return matches[0]
+
+
+# An iPhone used as a Continuity Camera often needs a moment after it is
+# opened: the first open can fail, and the first reads can come back empty
+# while it wakes up. Retry instead of giving up at once.
+OPEN_ATTEMPTS = 4
+OPEN_RETRY_S = 1.5
+READ_GRACE_S = 5.0
+
+
+def open_camera(choice: CameraInfo):
+    """cv2.VideoCapture for the camera, retrying a few times; None if it never opens."""
+    import time
+    for attempt in range(OPEN_ATTEMPTS):
+        capture = cv2.VideoCapture(choice.index, choice.backend)
+        if capture.isOpened():
+            return capture
+        capture.release()
+        if attempt + 1 < OPEN_ATTEMPTS:
+            print(f"{choice.name} did not open yet; trying again ({attempt + 2}/{OPEN_ATTEMPTS})...",
+                  file=sys.stderr)
+            time.sleep(OPEN_RETRY_S)
+    return None
+
+
+class ReadGrace:
+    """Tolerates empty reads for up to READ_GRACE_S in a row. Call ok() on a
+    good frame and failed() on an empty one; failed() is True once the camera
+    has been silent too long."""
+
+    def __init__(self, grace_s: float = READ_GRACE_S):
+        self.grace_s, self.since, self.warned = grace_s, None, False
+
+    def ok(self):
+        if self.warned:
+            print("Camera is delivering frames again.", file=sys.stderr)
+        self.since, self.warned = None, False
+
+    def failed(self) -> bool:
+        import time
+        now = time.monotonic()
+        if self.since is None:
+            self.since = now
+        if not self.warned and now - self.since > 0.5:
+            print("Camera returned no frames; waiting for it...", file=sys.stderr)
+            self.warned = True
+        return now - self.since > self.grace_s
