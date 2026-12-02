@@ -1,15 +1,14 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://be6axkgwrd66s"]
 
-[ext_resource type="Shader" path="res://scripts/DepthColor.gdshader" id="1_8h53s"]
-[ext_resource type="Script" path="res://scripts/udp_receiver.gd" id="2_bhqah"]
-[ext_resource type="PackedScene" path="res://models/hands/hand_right.glb" id="3_kddhf"]
-[ext_resource type="Script" path="res://models/hands/ManoHand.gd" id="4_cyqs5"]
-[ext_resource type="Script" path="res://scripts/HandCollision.gd" id="5_xvym6"]
-[ext_resource type="Script" path="res://scripts/HandGrabber.gd" id="7_osiyc"]
-[ext_resource type="PackedScene" path="res://models/hands/hand_left.glb" id="8_0taal"]
-[ext_resource type="Script" path="res://scripts/AdjustableTable.gd" id="9_8h53s"]
-[ext_resource type="Script" path="res://scripts/GrabbableBody.gd" id="10_bhqah"]
-[ext_resource type="Script" path="res://addons/hand_tracking/hand_tracker.gd" id="10_htrk"]
+[ext_resource type="Script" uid="uid://g4op1okfm7hh" path="res://scripts/udp_receiver.gd" id="2_bhqah"]
+[ext_resource type="PackedScene" uid="uid://vigpx8kpio6v" path="res://models/hands/hand_right.glb" id="3_kddhf"]
+[ext_resource type="Script" uid="uid://b2yia1tk4q68g" path="res://models/hands/ManoHand.gd" id="4_cyqs5"]
+[ext_resource type="Script" uid="uid://6orj6ehogbjx" path="res://scripts/HandCollision.gd" id="5_xvym6"]
+[ext_resource type="Script" uid="uid://cwhmiqiuq6t82" path="res://scripts/HandGrabber.gd" id="7_osiyc"]
+[ext_resource type="PackedScene" uid="uid://g1mmgfckdscr" path="res://models/hands/hand_left.glb" id="8_0taal"]
+[ext_resource type="Script" uid="uid://e3eglp44hca0" path="res://scripts/AdjustableTable.gd" id="9_8h53s"]
+[ext_resource type="Script" uid="uid://bsa0rrf4f7pwc" path="res://scripts/GrabbableBody.gd" id="10_bhqah"]
+[ext_resource type="Script" uid="uid://bs4ox5gsgsx7j" path="res://addons/hand_tracking/hand_tracker.gd" id="10_htrk"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_qkb5o"]
 
@@ -21,11 +20,6 @@ background_mode = 2
 sky = SubResource("Sky_3jmfn")
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hkdkl"]
-render_priority = 0
-shader = ExtResource("1_8h53s")
-shader_parameter/near_depth = 2.0
-shader_parameter/far_depth = 7.0
-shader_parameter/color_strength = 0.8
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_bhqah"]
 size = Vector3(3.2, 0.2, 1.8)
@@ -41,12 +35,8 @@ size = Vector3(3.2, 0.2, 1.8)
 [sub_resource type="BoxShape3D" id="BoxShape3D_xvym6"]
 size = Vector3(0.45, 0.45, 0.45)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_j8njj"]
-render_priority = 0
-shader = ExtResource("1_8h53s")
-shader_parameter/near_depth = 2.0
-shader_parameter/far_depth = 7.0
-shader_parameter/color_strength = 0.8
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_g4xh8"]
+albedo_color = Color(0.82566833, 0, 0.042401977, 1)
 
 [sub_resource type="BoxMesh" id="BoxMesh_o1gfm"]
 size = Vector3(0.45, 0.45, 0.45)
@@ -54,11 +44,17 @@ size = Vector3(0.45, 0.45, 0.45)
 [sub_resource type="BoxShape3D" id="BoxShape3D_osiyc"]
 size = Vector3(0.45, 0.45, 0.45)
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_16xle"]
+albedo_color = Color(0, 0.7529412, 0, 1)
+
 [sub_resource type="BoxMesh" id="BoxMesh_mdc32"]
 size = Vector3(0.45, 0.45, 0.45)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_pr5rq"]
 size = Vector3(0.45, 0.45, 0.45)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_urdl0"]
+albedo_color = Color(0, 0, 0.7529412, 1)
 
 [sub_resource type="BoxMesh" id="BoxMesh_oil7d"]
 size = Vector3(0.45, 0.45, 0.45)
@@ -77,7 +73,7 @@ transform = Transform3D(1.4731231, 0, 0, 0, 1, 0, 0, 0, 1.7148893, 0, 0, 0)
 size = Vector3(10, 5, 10)
 
 [node name="CSGBox3D" type="CSGBox3D" parent="WorldEnvironment/CSGCombiner3D/CSGBox3D" unique_id=929902030]
-transform = Transform3D(1, 0, 0, 0, 1.2429266, 0, 0, 0, 1.0881201, -0.029463235, -0.55028486, 0.2044274)
+transform = Transform3D(1, 0, 0, 0, 1.2429266, 0, 0, 0, 1.0881201, -0.029433284, -0.55647516, 0.2048047)
 operation = 2
 size = Vector3(9, 5.201172, 8.389648)
 
@@ -159,7 +155,7 @@ script = ExtResource("10_bhqah")
 shape = SubResource("BoxShape3D_xvym6")
 
 [node name="Mesh" type="MeshInstance3D" parent="Cube1" unique_id=1733580846]
-material_override = SubResource("ShaderMaterial_j8njj")
+material_override = SubResource("StandardMaterial3D_g4xh8")
 mesh = SubResource("BoxMesh_o1gfm")
 
 [node name="Cube2" type="RigidBody3D" parent="." unique_id=1809753115 groups=["grabbable"]]
@@ -172,7 +168,7 @@ script = ExtResource("10_bhqah")
 shape = SubResource("BoxShape3D_osiyc")
 
 [node name="Mesh" type="MeshInstance3D" parent="Cube2" unique_id=154759657]
-material_override = SubResource("ShaderMaterial_j8njj")
+material_override = SubResource("StandardMaterial3D_16xle")
 mesh = SubResource("BoxMesh_mdc32")
 
 [node name="Cube3" type="RigidBody3D" parent="." unique_id=679368505 groups=["grabbable"]]
@@ -185,7 +181,7 @@ script = ExtResource("10_bhqah")
 shape = SubResource("BoxShape3D_pr5rq")
 
 [node name="Mesh" type="MeshInstance3D" parent="Cube3" unique_id=2082798462]
-material_override = SubResource("ShaderMaterial_j8njj")
+material_override = SubResource("StandardMaterial3D_urdl0")
 mesh = SubResource("BoxMesh_oil7d")
 
 [editable path="MANO_RIGHT"]
