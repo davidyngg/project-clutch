@@ -7,8 +7,18 @@ extends Node
 ## Hand parts (fingers or palm) that must touch an object to grab it with a
 ## fist; one touching part is enough to highlight it.
 @export_range(1, 6) var parts_to_grab := 2
+## Pull a grabbed object into the middle of the palm, like a magnet, so it
+## sits centred in the hand. Off: it stays where it was when grabbed.
+@export var snap_to_palm := true
+## Seconds the pull takes.
+@export_range(0.0, 1.0) var snap_time := 0.15
 var held_object: RigidBody3D
 var grab_offset := Transform3D.IDENTITY
+# Where the object was in the palm's frame when grabbed, where it is pulled
+# to, and when the grab started.
+var _offset_from := Transform3D.IDENTITY
+var _offset_to := Transform3D.IDENTITY
+var _grabbed_at := 0
 var highlighted_object: RigidBody3D
 var highlight_material := StandardMaterial3D.new()
 var original_overlays := {}
@@ -75,6 +85,33 @@ func grab_object(object: RigidBody3D, palm: AnimatableBody3D) -> void:
 
 	# Preserve the object's position and rotation relative to the palm.
 	grab_offset = palm.global_transform.affine_inverse() * object.global_transform
+	_offset_from = grab_offset
+	_offset_to = _palm_snap_offset(object, palm) if snap_to_palm else grab_offset
+	_grabbed_at = Time.get_ticks_msec()
+
+
+## The object centred on the palm, just off its surface on the side the
+## object is on (the palm side when grabbing normally), rotation unchanged.
+func _palm_snap_offset(object: RigidBody3D, palm: AnimatableBody3D) -> Transform3D:
+	var offset := grab_offset
+	var palm_shape := palm.get_child(0) as CollisionShape3D
+	var half_thickness := 0.0
+	if palm_shape and palm_shape.shape is BoxShape3D:
+		half_thickness = (palm_shape.shape as BoxShape3D).size.z * 0.5
+	var side := 1.0 if offset.origin.z >= 0.0 else -1.0
+	offset.origin = Vector3(0.0, 0.0, side * (half_thickness + _radius(object)))
+	return offset
+
+
+## Half the object's smallest size, from its collision shapes (in its own scale).
+func _radius(object: RigidBody3D) -> float:
+	var smallest := INF
+	for node in object.find_children("*", "CollisionShape3D", false, false):
+		var shape := (node as CollisionShape3D).shape
+		if shape:
+			var size := shape.get_debug_mesh().get_aabb().size
+			smallest = minf(smallest, minf(size.x, minf(size.y, size.z)))
+	return 0.0 if smallest == INF else smallest * 0.5
 
 
 func release_object() -> void:
@@ -124,6 +161,9 @@ func _physics_process(_delta: float) -> void:
 			release_started = -1
 
 		# Keep the object positioned relative to the palm.
+		if snap_to_palm:
+			var t := 1.0 if snap_time <= 0.0 else clampf((now - _grabbed_at) / (snap_time * 1000.0), 0.0, 1.0)
+			grab_offset = _offset_from.interpolate_with(_offset_to, ease(t, 0.4))
 		held_object.global_transform = palm.global_transform * grab_offset
 
 	# If we aren't holding anything but the hand is grasping:
