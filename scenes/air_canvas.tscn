@@ -1,13 +1,14 @@
-[gd_scene format=3 uid="uid://cpk8eqpmdo8er"]
+[gd_scene format=3]
 
-[ext_resource type="Shader" uid="uid://f04n0tvcxtas" path="res://scripts/DepthColor.gdshader" id="1_gtdqi"]
-[ext_resource type="Script" uid="uid://g4op1okfm7hh" path="res://scripts/udp_receiver.gd" id="2_g0p0r"]
-[ext_resource type="PackedScene" uid="uid://vigpx8kpio6v" path="res://models/hands/hand_right.glb" id="3_nyobf"]
-[ext_resource type="Script" uid="uid://b2yia1tk4q68g" path="res://models/hands/ManoHand.gd" id="4_ll17y"]
-[ext_resource type="Script" uid="uid://6orj6ehogbjx" path="res://scripts/HandCollision.gd" id="5_fmk3g"]
-[ext_resource type="PackedScene" uid="uid://g1mmgfckdscr" path="res://models/hands/hand_left.glb" id="8_g0p0r"]
-[ext_resource type="Script" uid="uid://o714h4b45pmt" path="res://scripts/DrawingManager.gd" id="8_gtdqi"]
-[ext_resource type="Script" uid="uid://bs4ox5gsgsx7j" path="res://addons/hand_tracking/hand_tracker.gd" id="10_htrk"]
+[ext_resource type="Shader" path="res://scripts/DepthColor.gdshader" id="1_gtdqi"]
+[ext_resource type="Script" path="res://scripts/udp_receiver.gd" id="2_g0p0r"]
+[ext_resource type="PackedScene" path="res://models/hands/hand_right.glb" id="3_nyobf"]
+[ext_resource type="Script" path="res://models/hands/ManoHand.gd" id="4_ll17y"]
+[ext_resource type="Script" path="res://scripts/HandCollision.gd" id="5_fmk3g"]
+[ext_resource type="PackedScene" path="res://models/hands/hand_left.glb" id="8_g0p0r"]
+[ext_resource type="Script" path="res://scripts/DrawingManager.gd" id="8_gtdqi"]
+[ext_resource type="Script" path="res://scripts/PinchSlider.gd" id="9_g0p0r"]
+[ext_resource type="Script" path="res://addons/hand_tracking/hand_tracker.gd" id="10_htrk"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_qkb5o"]
 
@@ -90,6 +91,9 @@ hand_label = "Left"
 minimum_distance = 0.02
 brush_radius = 0.05
 brush_shader = ExtResource("1_gtdqi")
+
+[node name="PinchSlider" type="CanvasLayer" parent="." unique_id=127540992]
+script = ExtResource("9_g0p0r")
 
 [editable path="MANO_RIGHT"]
 [editable path="MANO_LEFT"]
